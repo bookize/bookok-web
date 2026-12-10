@@ -20,8 +20,17 @@ const onlyKept = (configs) =>
 
 export default defineConfig([
 	...onlyKept(nextVitals),
-	// Biome's lint/performance/noImgElement covers this; keeping both makes suppressions collide.
-	{ rules: { "@next/next/no-img-element": "off" } },
+	// Biome auto-enables these via core/react/next domains; turning them off avoids duplicate warnings and colliding suppressions.
+	{
+		rules: {
+			"@next/next/no-img-element": "off",
+			"@next/next/google-font-display": "off",
+			"@next/next/no-head-element": "off",
+			"@next/next/no-sync-scripts": "off",
+			"react-hooks/rules-of-hooks": "off",
+			"react-hooks/exhaustive-deps": "off",
+		},
+	},
 	globalIgnores([
 		".next/**",
 		"out/**",
