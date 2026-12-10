@@ -23,9 +23,9 @@ export default function RelaxSuggestionsBar({
         <span>조건을 조금 넓혀서 다시 찾아볼까요?</span>
       </div>
       <div className="flex flex-wrap gap-2">
-        {suggestions.map((suggestion, idx) => (
+        {suggestions.map((suggestion) => (
           <button
-            key={idx}
+            key={suggestion.label}
             type="button"
             disabled={disabled}
             onClick={() => onApply(suggestion)}

@@ -64,7 +64,6 @@ export default function NearbyLibraryMapModal({
   onClose,
   onOutboundClick,
 }: NearbyLibraryMapModalProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draftSido, setDraftSido] = useState("11");
   // 지역을 고르면 시·도도 같이 바뀌므로, 지역이 있으면 그 시·도를 따른다.
   const currentSido = region?.regionCode ?? draftSido;
@@ -315,19 +314,11 @@ export default function NearbyLibraryMapModal({
                 <ul className="space-y-2.5">
                   {libraries.map((lib) => {
                     const key = lib.libCode || lib.libName;
-                    const isSelected = selectedId === key;
                     const meta = BADGE_META[lib.loanBadgeState];
 
                     return (
                       <li key={key}>
-                        <div
-                          onClick={() => setSelectedId(key)}
-                          className={`rounded-2xl border p-3.5 transition-all cursor-pointer space-y-2.5 ${
-                            isSelected
-                              ? "border-[#16A34A] bg-[#ECFDF5]/40 shadow-sm"
-                              : "border-gray-100 bg-white hover:border-gray-200"
-                          }`}
-                        >
+                        <div className="rounded-2xl border border-gray-100 bg-white p-3.5 space-y-2.5">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">

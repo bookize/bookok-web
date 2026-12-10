@@ -127,6 +127,7 @@ export default function RecommendForm({
             {AGE_GROUPS.map((option) => {
               const selected = ageGroup === option.value;
               return (
+                // biome-ignore lint/a11y/useSemanticElements: chip-styled radio; swapping to <input type="radio"> is a UI rework.
                 <button
                   key={option.value}
                   type="button"
@@ -155,6 +156,7 @@ export default function RecommendForm({
             {PAGE_RANGES.map((option) => {
               const selected = pageRange === option.value;
               return (
+                // biome-ignore lint/a11y/useSemanticElements: chip-styled radio; swapping to <input type="radio"> is a UI rework.
                 <button
                   key={option.value}
                   type="button"
@@ -194,6 +196,7 @@ export default function RecommendForm({
             </span>
           </div>
 
+          {/* biome-ignore lint/a11y/useSemanticElements: chip group; <fieldset> would need style resets. */}
           <div className="flex flex-wrap gap-2" role="group" aria-label="선호 카테고리 선택">
             {CATEGORIES.map((cat) => {
               const selected = categories.includes(cat.id);
