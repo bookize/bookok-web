@@ -10,6 +10,8 @@ describe("fromApiLibrariesResponse", () => {
         { name: "정독도서관", address: "종로", homepage: "http://x", latitude: 37.5, longitude: 126.9, loanAvailable: true },
         { name: "종로도서관", address: "종로", homepage: null, latitude: null, longitude: null, loanAvailable: false },
         { name: "확인불가", address: "a", homepage: null, latitude: 1, longitude: null, loanAvailable: null },
+        // OpenAPI `partial` example omits `loanAvailable` instead of sending null
+        { name: "생략됨", address: "b", homepage: null, latitude: null, longitude: null, loanAvailable: undefined as unknown as null },
       ],
     });
 
@@ -27,6 +29,8 @@ describe("fromApiLibrariesResponse", () => {
     // null = only this library's loan check failed; holding is still valid
     expect(res.libraries[2]).toMatchObject({ hasBook: true, loanAvailable: false, unavailable: true });
     expect(res.libraries[2].fallbackCoords).toBeUndefined();
+    expect(res.libraries[3]).toMatchObject({ hasBook: true, loanAvailable: false, unavailable: true });
+    expect(res.libraries[3].fallbackCoords).toBeUndefined();
   });
 });
 
@@ -40,6 +44,7 @@ describe("fromApiRecommendationResponse", () => {
         { field: "pageRange", value: "any", extraCount: 2 },
         { field: "kdc", value: "1", extraCount: 1 },
         { field: "pageRange", value: "bogus", extraCount: 1 },
+        { field: "pageRange", value: "toString", extraCount: 1 },
       ],
     });
 

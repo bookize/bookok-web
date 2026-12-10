@@ -144,8 +144,8 @@ export default function RecommendResultWidget() {
       return { loading: false, error: null, response: lastResponse };
     }
 
-    // Fallback when user lands directly on /recommend/result (e.g. refresh or shared link)
-    if (mockMode || isSharedFromQuery) {
+    // Fallback when user lands directly on /recommend/result in mock mode
+    if (mockMode) {
       return {
         loading: false,
         error: null,
@@ -163,7 +163,6 @@ export default function RecommendResultWidget() {
     apiError,
     lastResponse,
     mockMode,
-    isSharedFromQuery,
     formState.concern,
   ]);
 
@@ -318,7 +317,7 @@ export default function RecommendResultWidget() {
         </div>
 
         {/* Summary Card: Respect privacy on shared links */}
-        {(!isSharedView || showConcernOnShared) && (
+        {(!isSharedView || (showConcernOnShared && Boolean(response))) && (
           <section className="bg-white rounded-[24px] lg:rounded-[28px] border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-4 sm:p-5 space-y-3">
             <p className="text-[12px] font-bold text-[#6B7280]">내 고민</p>
             <p className="text-[14px] sm:text-[15px] font-medium text-[#1A1A1A] leading-relaxed">

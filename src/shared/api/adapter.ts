@@ -17,7 +17,7 @@ import type {
 
 /**
  * FE age option → Data4Library age code.
- * 어린이=초등(8, 유아 제외), 청소년=14 (BE support pending), 60대 이상=60.
+ * 어린이=초등(8, 유아 제외), 청소년=14, 60대 이상=60.
  */
 const AGE_CODE: Record<AgeGroup, string> = {
   child: "8",
@@ -113,7 +113,7 @@ const PAGE_RANGE_LABEL: Record<PageRange, string> = {
 // shortcut: only `pageRange` suggestions are mapped; BE does not emit any yet (always []).
 // Add other fields here once bookok-api documents them.
 function fromApiRelaxSuggestion(s: ApiRelaxSuggestion): RelaxSuggestion | null {
-  if (s.field === "pageRange" && s.value in PAGE_RANGE_LABEL) {
+  if (s.field === "pageRange" && Object.hasOwn(PAGE_RANGE_LABEL, s.value)) {
     const value = s.value as PageRange;
     return { label: `${PAGE_RANGE_LABEL[value]} 보기 (+${s.extraCount}권)`, patch: { pageRange: value } };
   }
@@ -172,9 +172,9 @@ export function fromApiLibrariesResponse(res: ApiLibrariesResponse): LibraryAvai
       homepage: lib.homepage ?? undefined,
       hasBook: true,
       loanAvailable: lib.loanAvailable === true,
-      unavailable: lib.loanAvailable === null,
+      unavailable: lib.loanAvailable == null,
       fallbackCoords:
-        lib.latitude !== null && lib.longitude !== null
+        typeof lib.latitude === "number" && typeof lib.longitude === "number"
           ? { lat: lib.latitude, lng: lib.longitude }
           : undefined,
     })),
