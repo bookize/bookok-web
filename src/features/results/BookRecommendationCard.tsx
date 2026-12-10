@@ -16,14 +16,17 @@ interface BookRecommendationCardProps {
  */
 function renderHighlightedReason(reason: string) {
   const parts = reason.split(/(「[^」]+」)/g);
+  // Index keys are safe: split parts never reorder, and the same text can repeat.
   return parts.map((part, idx) => {
     if (part.startsWith("「") && part.endsWith("」")) {
       return (
+        // biome-ignore lint/suspicious/noArrayIndexKey: parts never reorder.
         <span key={idx} className="font-bold text-[#2E5A44]">
           {part}
         </span>
       );
     }
+    // biome-ignore lint/suspicious/noArrayIndexKey: parts never reorder.
     return <span key={idx}>{part}</span>;
   });
 }
@@ -44,6 +47,8 @@ function CoverThumbnail({
       className={`group/cover relative overflow-hidden rounded-xl bg-gradient-to-br from-[#F3F4F6] to-[#E5E7EB] border border-gray-100 shadow-sm shrink-0 ${sizeClass}`}
     >
       {!failed && src ? (
+        // External cover URLs from the API; next/image would reject hosts outside remotePatterns.
+        // biome-ignore lint/performance/noImgElement: see above.
         <img
           src={src}
           alt={alt}
