@@ -18,12 +18,12 @@ npm run dev            # http://localhost:3000 → /recommend
 
 ## 검사
 
-| 명령 | 내용 |
-| --- | --- |
-| `npm run typecheck` | 타입 검사(tsgo). `npm run typecheck:tsc`는 기존 tsc |
-| `npm run lint` | Biome 린트 + ESLint(React Hooks·Next 규칙만) |
-| `npm test` | Vitest |
-| `npm run format` | Biome 포맷 |
+| 명령                | 내용                                                                |
+| ------------------- | ------------------------------------------------------------------- |
+| `npm run typecheck` | 타입 검사(tsgo). `npm run typecheck:tsc`는 기존 tsc                 |
+| `npm run lint`      | Biome 검사(린트·포맷·import 정렬) + ESLint(React Hooks·Next 규칙만) |
+| `npm test`          | Vitest                                                              |
+| `npm run format`    | Biome 포맷                                                          |
 
 CI(`.github/workflows/ci.yml`)는 Node 26에서 위 검사와 `npm run build`를 돌린다.
 
