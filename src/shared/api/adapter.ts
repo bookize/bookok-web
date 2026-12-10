@@ -5,9 +5,12 @@ import type {
   AgeGroup,
   ClickEventPayload,
   FeedbackRequest,
+  LibraryAvailabilityResponse,
+  PageRange,
   RecommendationRequest,
   RecommendationResponse,
   RecommendedBookItem,
+  RelaxSuggestion,
 } from "./types";
 
 /* ───────────────────────── Request ───────────────────────── */
@@ -87,11 +90,34 @@ interface ApiRecommendItem {
   buyUrl: string;
 }
 
-interface ApiRecommendResponse {
+interface ApiRelaxSuggestion {
+  field: string;
+  value: string;
+  extraCount: number;
+}
+
+export interface ApiRecommendResponse {
   requestId: string;
   concernApplied: boolean;
   items: ApiRecommendItem[];
-  // `relaxSuggestions` is ignored on purpose: fewer than 3 results are shown as-is.
+  relaxSuggestions?: ApiRelaxSuggestion[];
+}
+
+const PAGE_RANGE_LABEL: Record<PageRange, string> = {
+  "0-200": "200쪽 이하",
+  "201-350": "200~350쪽",
+  "351+": "350쪽 이상",
+  any: "분량 상관없이",
+};
+
+// shortcut: only `pageRange` suggestions are mapped; BE does not emit any yet (always []).
+// Add other fields here once bookok-api documents them.
+function fromApiRelaxSuggestion(s: ApiRelaxSuggestion): RelaxSuggestion | null {
+  if (s.field === "pageRange" && s.value in PAGE_RANGE_LABEL) {
+    const value = s.value as PageRange;
+    return { label: `${PAGE_RANGE_LABEL[value]} 보기 (+${s.extraCount}권)`, patch: { pageRange: value } };
+  }
+  return null;
 }
 
 export function fromApiRecommendationResponse(res: ApiRecommendResponse): RecommendationResponse {
@@ -111,6 +137,47 @@ export function fromApiRecommendationResponse(res: ApiRecommendResponse): Recomm
     requestId: res.requestId,
     concernApplied: res.concernApplied,
     recommendations,
+    relaxSuggestions: (res.relaxSuggestions ?? [])
+      .map(fromApiRelaxSuggestion)
+      .filter((s): s is RelaxSuggestion => s !== null),
+  };
+}
+
+/* ───────────────────────── Libraries ───────────────────────── */
+
+interface ApiLibraryItem {
+  name: string;
+  address: string;
+  homepage: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  /** true: 대출 가능, false: 대출 중, null: 이 도서관만 확인 실패(소장은 맞음) */
+  loanAvailable: boolean | null;
+}
+
+export interface ApiLibrariesResponse {
+  status: LibraryAvailabilityResponse["status"];
+  baseDate: string;
+  libraries: ApiLibraryItem[];
+}
+
+/** BE only lists libraries that hold the book, so every item has `hasBook: true`. */
+export function fromApiLibrariesResponse(res: ApiLibrariesResponse): LibraryAvailabilityResponse {
+  return {
+    status: res.status,
+    baseDate: res.baseDate,
+    libraries: (res.libraries ?? []).map((lib) => ({
+      libName: lib.name,
+      address: lib.address,
+      homepage: lib.homepage ?? undefined,
+      hasBook: true,
+      loanAvailable: lib.loanAvailable === true,
+      unavailable: lib.loanAvailable === null,
+      fallbackCoords:
+        lib.latitude !== null && lib.longitude !== null
+          ? { lat: lib.latitude, lng: lib.longitude }
+          : undefined,
+    })),
   };
 }
 

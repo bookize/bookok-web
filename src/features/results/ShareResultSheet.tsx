@@ -12,7 +12,6 @@ interface ShareResultSheetProps {
   requestId: string;
   concern: string;
   books: RecommendedBookItem[];
-  keywords?: string[];
 }
 
 export default function ShareResultSheet({
@@ -21,7 +20,6 @@ export default function ShareResultSheet({
   requestId,
   concern,
   books,
-  keywords = [],
 }: ShareResultSheetProps) {
   // PRD v4 privacy rule: do not expose raw concern text on share links unless explicitly opted in
   const [exposeConcern, setExposeConcern] = useState(false);
@@ -130,18 +128,6 @@ export default function ShareResultSheet({
 
         {/* Share Preview Card */}
         <div className="rounded-2xl border border-gray-100 bg-[#F9FAFB] p-4 space-y-3">
-          {keywords.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {keywords.map((kw) => (
-                <span
-                  key={kw}
-                  className="px-2.5 py-0.5 rounded-full bg-white border border-gray-200 text-[11px] font-semibold text-[#2E5A44]"
-                >
-                  #{kw}
-                </span>
-              ))}
-            </div>
-          )}
 
           {exposeConcern && concern ? (
             <p className="text-[13px] font-medium text-[#1A1A1A] bg-white rounded-xl p-2.5 border border-gray-100">

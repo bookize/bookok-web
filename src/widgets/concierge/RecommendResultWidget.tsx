@@ -30,7 +30,6 @@ import BookRecommendationCard from "@features/results/BookRecommendationCard";
 import RelaxSuggestionsBar from "@features/results/RelaxSuggestionsBar";
 import {
   ConcernNotAppliedBanner,
-  CrisisSupportView,
   EmptyResultView,
   ErrorResultView,
   ResultLoadingView,
@@ -47,7 +46,6 @@ type PreviewMode =
   | "empty"
   | "error_429"
   | "error_503"
-  | "crisis"
   | "shared";
 
 const PREVIEW_BUTTONS: Array<{ id: PreviewMode; label: string }> = [
@@ -58,7 +56,6 @@ const PREVIEW_BUTTONS: Array<{ id: PreviewMode; label: string }> = [
   { id: "empty", label: "빈결과" },
   { id: "error_429", label: "429 제한" },
   { id: "error_503", label: "503 장애" },
-  { id: "crisis", label: "위기안내" },
   { id: "shared", label: "공유뷰" },
 ];
 
@@ -123,7 +120,6 @@ export default function RecommendResultWidget() {
       activePreview === "ready" ||
       activePreview === "degraded" ||
       activePreview === "empty" ||
-      activePreview === "crisis" ||
       activePreview === "shared"
     ) {
       const scenario = activePreview === "shared" ? "ready" : activePreview;
@@ -239,12 +235,11 @@ export default function RecommendResultWidget() {
     if (effectiveState.loading) return;
     if (activePreview !== "auto") return;
 
-    let status: "ready" | "degraded" | "empty" | "crisis" | "error" | null = null;
+    let status: "ready" | "degraded" | "empty" | "error" | null = null;
     if (effectiveState.error) {
       status = "error";
     } else if (response) {
-      if (response.crisisFlag) status = "crisis";
-      else if (response.recommendations.length === 0) status = "empty";
+      if (response.recommendations.length === 0) status = "empty";
       else if (!response.concernApplied) status = "degraded";
       else status = "ready";
     }
@@ -323,30 +318,12 @@ export default function RecommendResultWidget() {
         </div>
 
         {/* Summary Card: Respect privacy on shared links */}
-        {(!isSharedView || showConcernOnShared || response?.analyzedIntent) && (
+        {(!isSharedView || showConcernOnShared) && (
           <section className="bg-white rounded-[24px] lg:rounded-[28px] border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-4 sm:p-5 space-y-3">
-            {(!isSharedView || showConcernOnShared) ? (
-              <>
-                <p className="text-[12px] font-bold text-[#6B7280]">내 고민</p>
-                <p className="text-[14px] sm:text-[15px] font-medium text-[#1A1A1A] leading-relaxed">
-                  “{effectiveConcern}”
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="text-[12px] font-bold text-[#6B7280]">분석된 독서 키워드</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {response?.analyzedIntent?.extractedKeywords.map((kw) => (
-                    <span
-                      key={kw}
-                      className="px-3 py-1 rounded-full bg-[#ECFDF5] border border-[#16A34A]/30 text-[12px] font-bold text-[#2E5A44]"
-                    >
-                      #{kw}
-                    </span>
-                  ))}
-                </div>
-              </>
-            )}
+            <p className="text-[12px] font-bold text-[#6B7280]">내 고민</p>
+            <p className="text-[14px] sm:text-[15px] font-medium text-[#1A1A1A] leading-relaxed">
+              “{effectiveConcern}”
+            </p>
 
             {!isSharedView && (
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -397,8 +374,6 @@ export default function RecommendResultWidget() {
           />
         ) : !response ? (
           <EmptyResultView onApplyRelax={handleApplyRelax} onEditForm={handleEditForm} />
-        ) : response.crisisFlag ? (
-          <CrisisSupportView onEditForm={handleEditForm} />
         ) : response.recommendations.length === 0 ? (
           <EmptyResultView
             relaxSuggestions={response.relaxSuggestions}
@@ -430,7 +405,6 @@ export default function RecommendResultWidget() {
                   <BookRecommendationCard
                     key={book.isbn}
                     book={book}
-                    isNearMatch={Boolean(response.isNearMatch)}
                     onOpenLibraryMap={handleOpenMap}
                     onOutboundClick={(target) => {
                       trackEvent("concierge_outbound_click", {
@@ -528,7 +502,6 @@ export default function RecommendResultWidget() {
           requestId={response.requestId}
           concern={effectiveConcern}
           books={response.recommendations}
-          keywords={response.analyzedIntent?.extractedKeywords}
         />
       )}
 
