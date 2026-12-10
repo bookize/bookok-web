@@ -1,16 +1,14 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { BookOpen, ChevronDown, ChevronUp, ExternalLink, MapPin, Sparkles, Star } from "lucide-react";
+import { BookOpen, ExternalLink, MapPin, Sparkles } from "lucide-react";
 import type { RecommendedBookItem } from "@shared/api/types";
-import { trackEvent } from "@shared/lib/analytics";
 
 interface BookRecommendationCardProps {
   book: RecommendedBookItem;
-  isNearMatch?: boolean;
   feedbackSlot?: ReactNode;
   onOpenLibraryMap: (book: RecommendedBookItem) => void;
-  onOutboundClick?: (target: "yes24_addon" | "yes24_ebook") => void;
+  onOutboundClick?: (target: "yes24_addon") => void;
 }
 
 /**
@@ -18,14 +16,17 @@ interface BookRecommendationCardProps {
  */
 function renderHighlightedReason(reason: string) {
   const parts = reason.split(/(「[^」]+」)/g);
+  // Index keys are safe: split parts never reorder, and the same text can repeat.
   return parts.map((part, idx) => {
     if (part.startsWith("「") && part.endsWith("」")) {
       return (
+        // biome-ignore lint/suspicious/noArrayIndexKey: parts never reorder.
         <span key={idx} className="font-bold text-[#2E5A44]">
           {part}
         </span>
       );
     }
+    // biome-ignore lint/suspicious/noArrayIndexKey: parts never reorder.
     return <span key={idx}>{part}</span>;
   });
 }
@@ -33,12 +34,10 @@ function renderHighlightedReason(reason: string) {
 function CoverThumbnail({
   src,
   alt,
-  sideCoverUrl,
   sizeClass,
 }: {
   src: string;
   alt: string;
-  sideCoverUrl?: string;
   sizeClass: string;
 }) {
   const [failed, setFailed] = useState(false);
@@ -48,6 +47,8 @@ function CoverThumbnail({
       className={`group/cover relative overflow-hidden rounded-xl bg-gradient-to-br from-[#F3F4F6] to-[#E5E7EB] border border-gray-100 shadow-sm shrink-0 ${sizeClass}`}
     >
       {!failed && src ? (
+        // External cover URLs from the API; next/image would reject hosts outside remotePatterns.
+        // biome-ignore lint/performance/noImgElement: see above.
         <img
           src={src}
           alt={alt}
@@ -63,34 +64,16 @@ function CoverThumbnail({
           </span>
         </div>
       )}
-
-      {sideCoverUrl && !failed && (
-        <div
-          className="hidden lg:block pointer-events-none absolute inset-y-0 left-0 w-3 opacity-0 group-hover/cover:opacity-100 transition-opacity duration-300 bg-cover bg-center border-r border-black/10"
-          style={{ backgroundImage: `url(${sideCoverUrl})` }}
-          aria-hidden="true"
-        />
-      )}
     </div>
   );
 }
 
 export default function BookRecommendationCard({
   book,
-  isNearMatch = false,
   feedbackSlot,
   onOpenLibraryMap,
   onOutboundClick,
 }: BookRecommendationCardProps) {
-  const [tocOpen, setTocOpen] = useState(false);
-
-  const tocLines = (book.tableOfContents || "")
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-  const citedLower = (book.citedChapter || "").trim().toLowerCase();
-
   return (
     <article className="bg-white rounded-[28px] lg:rounded-[32px] border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-4 sm:p-5 lg:p-6 flex flex-col justify-between gap-4 hover:-translate-y-0.5 hover:shadow-md transition-all duration-300">
       <div className="space-y-4">
@@ -99,22 +82,13 @@ export default function BookRecommendationCard({
           <CoverThumbnail
             src={book.coverUrl}
             alt={book.title}
-            sideCoverUrl={book.sideCoverUrl}
             sizeClass="w-[92px] h-[128px] lg:w-[144px] lg:h-[202px]"
           />
 
           <div className="min-w-0 flex-1 lg:w-full flex flex-col items-start lg:items-center lg:text-center gap-1.5">
-            {/* Rank & Match Badges */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#111827] text-white text-[11px] font-bold">
-                #{book.rank}
-              </span>
-              {isNearMatch && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[11px] font-bold">
-                  근접 추천
-                </span>
-              )}
-            </div>
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#111827] text-white text-[11px] font-bold">
+              #{book.rank}
+            </span>
 
             <h3 className="text-[16px] lg:text-[17px] font-bold text-[#1A1A1A] leading-snug line-clamp-2 tracking-[-0.02em]">
               {book.title}
@@ -122,30 +96,10 @@ export default function BookRecommendationCard({
 
             <p className="text-[12px] text-[#6B7280] truncate w-full">
               {book.author}
-              {book.publisher ? ` · ${book.publisher}` : ""}
             </p>
 
-            {(typeof book.rating === "number" || typeof book.pageCount === "number") && (
-              <div className="flex items-center gap-1.5 text-[12px] text-[#6B7280] font-medium">
-                {typeof book.rating === "number" && (
-                  <span className="inline-flex items-center gap-1">
-                    <Star size={12} className="fill-[#FACC15] text-[#FACC15]" />
-                    <span className="text-[#1A1A1A] font-semibold">
-                      {book.rating.toFixed(1)}
-                    </span>
-                  </span>
-                )}
-                {typeof book.rating === "number" && typeof book.pageCount === "number" && (
-                  <span aria-hidden="true">·</span>
-                )}
-                {typeof book.pageCount === "number" && <span>{book.pageCount}쪽</span>}
-              </div>
-            )}
-
-            {book.purposeTag && (
-              <span className="mt-0.5 inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F9FAFB] border border-[#E5E7EB] text-[11px] font-medium text-[#374151]">
-                {book.purposeTag}
-              </span>
+            {typeof book.pageCount === "number" && (
+              <p className="text-[12px] text-[#6B7280] font-medium">{book.pageCount}쪽</p>
             )}
           </div>
         </div>
@@ -176,73 +130,9 @@ export default function BookRecommendationCard({
             </span>
           </div>
 
-          {book.headline && (
-            <p className="text-[13px] font-bold text-[#1A1A1A] leading-snug">
-              {book.headline}
-            </p>
-          )}
-
           <p className="text-[13px] text-[#374151] leading-relaxed">
             {renderHighlightedReason(book.reason)}
           </p>
-        </div>
-
-        {/* TOC Preview Accordion */}
-        <div className="border-t border-b border-gray-100 py-1">
-          <button
-            type="button"
-            aria-expanded={tocOpen}
-            onClick={() => {
-              if (!tocOpen) {
-                trackEvent("concierge_toc_toggle", { book_id: book.isbn });
-              }
-              setTocOpen((prev) => !prev);
-            }}
-            className="w-full min-h-[38px] px-1 flex items-center justify-between text-[13px] font-bold text-[#1A1A1A] hover:text-[#2E5A44] transition-colors cursor-pointer"
-          >
-            <span>목차 미리보기</span>
-            {tocOpen ? (
-              <ChevronUp size={16} className="text-[#6B7280]" />
-            ) : (
-              <ChevronDown size={16} className="text-[#6B7280]" />
-            )}
-          </button>
-
-          {tocOpen && (
-            <div className="px-1 pb-3 pt-1 animate-in fade-in duration-200">
-              {tocLines.length > 0 ? (
-                <ul className="space-y-1.5 text-[12px] text-[#4B5563]">
-                  {tocLines.map((line, i) => {
-                    const isCited =
-                      Boolean(citedLower) &&
-                      (line.toLowerCase().includes(citedLower) ||
-                        citedLower.includes(line.toLowerCase()));
-                    return (
-                      <li
-                        key={i}
-                        className={`rounded-lg px-2.5 py-1.5 leading-snug flex items-start justify-between gap-2 ${
-                          isCited
-                            ? "bg-[#ECFDF5] text-[#2E5A44] font-bold border border-[#16A34A]/30"
-                            : "bg-[#F9FAFB]"
-                        }`}
-                      >
-                        <span>{line}</span>
-                        {isCited && (
-                          <span className="shrink-0 px-1.5 py-0.5 rounded bg-[#16A34A] text-white text-[10px] font-bold">
-                            추천 근거
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p className="text-[12px] text-[#9CA3AF] py-1">
-                  제공된 목차 정보가 없어요.
-                </p>
-              )}
-            </div>
-          )}
         </div>
       </div>
 
@@ -270,25 +160,6 @@ export default function BookRecommendationCard({
             <span>YES24에서 자세히 보기</span>
             <ExternalLink size={14} />
           </a>
-
-          <div
-            className={`pt-0.5 items-center justify-center ${
-              book.ebookUrl ? "flex min-h-[24px]" : "hidden lg:flex lg:min-h-[24px]"
-            }`}
-          >
-            {book.ebookUrl && (
-              <a
-                href={book.ebookUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => onOutboundClick?.("yes24_ebook")}
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#6B7280] hover:text-[#2E5A44] underline underline-offset-2"
-              >
-                <span>eBook 바로보기</span>
-                <ExternalLink size={11} />
-              </a>
-            )}
-          </div>
         </div>
       </div>
     </article>

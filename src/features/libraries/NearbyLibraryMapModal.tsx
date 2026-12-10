@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ChevronDown,
   Clock,
@@ -64,8 +64,6 @@ export default function NearbyLibraryMapModal({
   onClose,
   onOutboundClick,
 }: NearbyLibraryMapModalProps) {
-  const [onlyOwned, setOnlyOwned] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draftSido, setDraftSido] = useState("11");
   // 지역을 고르면 시·도도 같이 바뀌므로, 지역이 있으면 그 시·도를 따른다.
   const currentSido = region?.regionCode ?? draftSido;
@@ -89,10 +87,6 @@ export default function NearbyLibraryMapModal({
     region
   );
 
-  const visibleLibraries = useMemo(() => {
-    if (!onlyOwned) return libraries;
-    return libraries.filter((l) => l.loanBadgeState !== "none");
-  }, [libraries, onlyOwned]);
 
   const handleSelectSido = (code: string) => {
     setDraftSido(code);
@@ -248,15 +242,6 @@ export default function NearbyLibraryMapModal({
                 <span className="text-[#6B7280]">
                   {baseDate ? `${baseDate} (어제 기준) · 실제와 다를 수 있음` : "도서관 시스템 기준"}
                 </span>
-                <label className="inline-flex items-center gap-1.5 font-semibold text-[#2E5A44] cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={onlyOwned}
-                    onChange={(e) => setOnlyOwned(e.target.checked)}
-                    className="accent-[#16A34A] rounded cursor-pointer"
-                  />
-                  <span>소장 도서관만 보기</span>
-                </label>
               </div>
             )}
           </div>
@@ -316,36 +301,24 @@ export default function NearbyLibraryMapModal({
                     다시 조회하기
                   </button>
                 </div>
-              ) : status === "none" || visibleLibraries.length === 0 ? (
+              ) : status === "none" || libraries.length === 0 ? (
                 <div className="rounded-2xl border border-gray-100 bg-[#F9FAFB] p-6 text-center space-y-2">
                   <p className="text-[14px] font-bold text-[#1A1A1A]">
-                    {onlyOwned
-                      ? "이 지역 공공도서관 중 소장 중인 곳이 없어요"
-                      : "조회된 공공도서관이 없어요"}
+                    이 지역 공공도서관 중 소장 중인 곳이 없어요
                   </p>
                   <p className="text-[12px] text-[#6B7280]">
-                    {onlyOwned
-                      ? "소장 도서관 필터를 해제해 보세요."
-                      : "다른 시·군·구를 선택해 보세요."}
+                    다른 시·군·구를 선택해 보세요.
                   </p>
                 </div>
               ) : (
                 <ul className="space-y-2.5">
-                  {visibleLibraries.map((lib) => {
+                  {libraries.map((lib) => {
                     const key = lib.libCode || lib.libName;
-                    const isSelected = selectedId === key;
                     const meta = BADGE_META[lib.loanBadgeState];
 
                     return (
                       <li key={key}>
-                        <div
-                          onClick={() => setSelectedId(key)}
-                          className={`rounded-2xl border p-3.5 transition-all cursor-pointer space-y-2.5 ${
-                            isSelected
-                              ? "border-[#16A34A] bg-[#ECFDF5]/40 shadow-sm"
-                              : "border-gray-100 bg-white hover:border-gray-200"
-                          }`}
-                        >
+                        <div className="rounded-2xl border border-gray-100 bg-white p-3.5 space-y-2.5">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">

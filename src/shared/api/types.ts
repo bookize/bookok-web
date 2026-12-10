@@ -31,34 +31,16 @@ export interface RecommendedBookItem {
   isbn: string; // ISBN13
   title: string;
   author: string;
-  publisher?: string;
   coverUrl: string;
-  sideCoverUrl?: string;
-  rating?: number;
   pageCount?: number;
-  matchScore?: number;
-  purposeTag?: string;
-  headline?: string;
   reason: string;
   reasonType: "llm" | "template";
-  citedChapter?: string;
-  tableOfContents?: string; // '\n'-delimited TOC
   buyUrl: string;
-  ebookUrl?: string;
-}
-
-export interface AnalyzedIntent {
-  primaryTag: string;
-  secondaryTag?: string;
-  extractedKeywords: string[];
 }
 
 export interface RecommendationResponse {
   requestId: string;
   concernApplied: boolean;
-  crisisFlag?: boolean;
-  isNearMatch?: boolean;
-  analyzedIntent?: AnalyzedIntent;
   recommendations: RecommendedBookItem[];
   relaxSuggestions?: RelaxSuggestion[];
 }
@@ -74,7 +56,7 @@ export interface LibraryItem {
   hasBook: boolean;
   loanAvailable: boolean;
   unavailable?: boolean;
-  // Optional fallback coordinates for mock / pre-geocoded rendering when Kakao key is absent
+  // bookok-api latitude/longitude, used for the directions link
   fallbackCoords?: { lat: number; lng: number };
 }
 
@@ -94,7 +76,7 @@ export interface FeedbackRequest {
 export interface ClickEventPayload {
   requestId?: string;
   isbn: string;
-  target: "yes24_addon" | "yes24_ebook" | "library_homepage" | "library_directions";
+  target: "yes24_addon" | "library_homepage" | "library_directions";
   libName?: string;
 }
 

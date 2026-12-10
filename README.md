@@ -5,6 +5,8 @@
 
 ## 시작하기
 
+Node 26(`.nvmrc`)을 쓴다.
+
 ```bash
 npm ci
 cp .env.example .env.local
@@ -13,6 +15,17 @@ npm run dev            # http://localhost:3000 → /recommend
 
 - `NEXT_PUBLIC_API_MOCK`이 `false`가 아니면 가짜 데이터(`src/shared/api/mock.ts`)로 동작하고, 결과 화면 오른쪽 아래에 상태 미리보기 패널이 뜬다.
 - `false`로 두면 `/api/*`를 `API_PROXY_TARGET`(bookok-api)으로 넘긴다(`next.config.ts`).
+
+## 검사
+
+| 명령 | 내용 |
+| --- | --- |
+| `npm run typecheck` | 타입 검사(tsgo). `npm run typecheck:tsc`는 기존 tsc |
+| `npm run lint` | Biome 린트 + ESLint(React Hooks·Next 규칙만) |
+| `npm test` | Vitest |
+| `npm run format` | Biome 포맷 |
+
+CI(`.github/workflows/ci.yml`)는 Node 26에서 위 검사와 `npm run build`를 돌린다.
 
 ## 구조
 
