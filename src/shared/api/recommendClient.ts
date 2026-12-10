@@ -4,6 +4,7 @@
 
 import { apiUrl } from "@shared/lib/api";
 import {
+  fromApiLibrariesResponse,
   fromApiRecommendationResponse,
   toApiFeedbackBody,
   toApiRecommendationRequest,
@@ -26,20 +27,19 @@ export function isConciergeMockMode(): boolean {
 }
 
 async function parseErrorResponse(res: Response): Promise<ConciergeApiError> {
-  let body: { code?: string; message?: string; field?: string; detail?: string } = {};
+  // bookok-api errors are `{ error, field? }`; user-facing text comes from the status below.
+  let body: { error?: string; field?: string | null } = {};
   try {
     body = (await res.json()) as typeof body;
   } catch {
     // Ignore non-JSON error body
   }
 
-  const msg = body.message || body.detail;
-
   if (res.status === 400 || res.status === 422) {
     return new ConciergeApiError(
       res.status,
       "invalid_input",
-      msg || "입력한 조건을 다시 확인해 주세요.",
+      "입력한 조건을 다시 확인해 주세요.",
       toFormField(body.field)
     );
   }
@@ -47,19 +47,19 @@ async function parseErrorResponse(res: Response): Promise<ConciergeApiError> {
     return new ConciergeApiError(
       429,
       "rate_limited",
-      msg || "요청이 많아 잠시 쉬고 있어요. 잠시 후 다시 시도해 주세요."
+      "요청이 많아 잠시 쉬고 있어요. 잠시 후 다시 시도해 주세요."
     );
   }
   if (res.status === 409) {
-    return new ConciergeApiError(409, "already_submitted", msg || "이미 피드백을 남기셨어요.");
+    return new ConciergeApiError(409, "already_submitted", "이미 피드백을 남기셨어요.");
   }
   if (res.status === 404) {
-    return new ConciergeApiError(404, "not_found", msg || "요청 대상을 찾을 수 없어요.");
+    return new ConciergeApiError(404, "not_found", "요청 대상을 찾을 수 없어요.");
   }
   return new ConciergeApiError(
     res.status || 503,
     "upstream_unavailable",
-    msg || "도서 추천 서버와 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요."
+    "도서 추천 서버와 연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요."
   );
 }
 
@@ -146,7 +146,7 @@ export async function fetchBookLibraries(
       };
     }
 
-    return (await res.json()) as LibraryAvailabilityResponse;
+    return fromApiLibrariesResponse(await res.json());
   } catch {
     return {
       status: "unavailable",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, BookX, HeartHandshake, Phone, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { AlertTriangle, BookX, RefreshCw, SlidersHorizontal } from "lucide-react";
 import type { ConciergeApiError, RelaxSuggestion } from "@shared/api/types";
 import RelaxSuggestionsBar from "./RelaxSuggestionsBar";
 
@@ -199,73 +199,3 @@ export function ErrorResultView({
   );
 }
 
-export function CrisisSupportView({ onEditForm }: { onEditForm: () => void }) {
-  return (
-    <div className="bg-white rounded-[28px] lg:rounded-[32px] border border-rose-200 shadow-[0_4px_20px_rgba(0,0,0,0.04)] p-6 sm:p-8 space-y-5">
-      <div className="flex items-start gap-3.5">
-        <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-          <HeartHandshake size={24} />
-        </div>
-        <div className="space-y-1">
-          <span className="inline-block px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">
-            도움이 필요하신가요?
-          </span>
-          <h3 className="text-[19px] font-bold text-[#1A1A1A] tracking-[-0.02em]">
-            지금 많이 힘드시다면 혼자 감당하지 마세요
-          </h3>
-          <p className="text-[13px] text-[#4B5563] leading-relaxed">
-            마음이 지치고 힘든 순간에는 책 추천보다 전문가와 바로 이야기를 나누는 것이 도움이 될 수 있어요. 아래 상담 기관에서 24시간 도움을 받으실 수 있습니다.
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <a
-          href="tel:109"
-          className="rounded-2xl border border-rose-100 bg-rose-50/60 hover:bg-rose-50 p-4 space-y-1 transition-colors no-underline"
-        >
-          <p className="text-[12px] font-bold text-rose-700">자살예방 상담전화</p>
-          <p className="text-[20px] font-black text-[#1A1A1A] flex items-center gap-1.5">
-            <Phone size={16} className="text-rose-600" />
-            109
-          </p>
-          <p className="text-[11px] text-[#6B7280]">24시간 무료 상담</p>
-        </a>
-
-        <a
-          href="tel:1577-0199"
-          className="rounded-2xl border border-gray-100 bg-[#F9FAFB] hover:bg-gray-100/70 p-4 space-y-1 transition-colors no-underline"
-        >
-          <p className="text-[12px] font-bold text-[#2E5A44]">정신건강 상담전화</p>
-          <p className="text-[20px] font-black text-[#1A1A1A] flex items-center gap-1.5">
-            <Phone size={16} className="text-[#2E5A44]" />
-            1577-0199
-          </p>
-          <p className="text-[11px] text-[#6B7280]">전문가 심리 상담</p>
-        </a>
-
-        <a
-          href="tel:1388"
-          className="rounded-2xl border border-gray-100 bg-[#F9FAFB] hover:bg-gray-100/70 p-4 space-y-1 transition-colors no-underline"
-        >
-          <p className="text-[12px] font-bold text-[#2E5A44]">청소년 전화</p>
-          <p className="text-[20px] font-black text-[#1A1A1A] flex items-center gap-1.5">
-            <Phone size={16} className="text-[#2E5A44]" />
-            1388
-          </p>
-          <p className="text-[11px] text-[#6B7280]">24시간 문자·전화 상담</p>
-        </a>
-      </div>
-
-      <div className="pt-1 flex justify-end">
-        <button
-          type="button"
-          onClick={onEditForm}
-          className="min-h-[42px] px-4 rounded-xl border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] text-[13px] font-bold text-[#4B5563] cursor-pointer"
-        >
-          입력 화면으로 돌아가기
-        </button>
-      </div>
-    </div>
-  );
-}
