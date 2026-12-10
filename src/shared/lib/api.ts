@@ -7,11 +7,15 @@
  * apiUrl('/api/books/1/libraries?r=1') // '/api/books/1/libraries/?r=1'
  */
 export function apiUrl(path: string): string {
-  if (!path) return path;
-  const [pathname, search] = path.split('?');
-  let normalizedPath = pathname;
-  if (normalizedPath && !normalizedPath.endsWith('/') && !normalizedPath.split('/').pop()?.includes('.')) {
-    normalizedPath = `${normalizedPath}/`;
-  }
-  return `${normalizedPath}${search ? `?${search}` : ''}`;
+	if (!path) return path;
+	const [pathname, search] = path.split("?");
+	let normalizedPath = pathname;
+	if (
+		normalizedPath &&
+		!normalizedPath.endsWith("/") &&
+		!normalizedPath.split("/").pop()?.includes(".")
+	) {
+		normalizedPath = `${normalizedPath}/`;
+	}
+	return `${normalizedPath}${search ? `?${search}` : ""}`;
 }
