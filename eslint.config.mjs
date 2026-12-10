@@ -5,15 +5,37 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 // Next 규칙만 돌린다.
 const KEEP = ["react-hooks/", "@next/next/"];
 const onlyKept = (configs) =>
-  configs.map((c) =>
-    c.rules
-      ? { ...c, rules: Object.fromEntries(Object.entries(c.rules).filter(([k]) => KEEP.some((p) => k.startsWith(p)))) }
-      : c,
-  );
+	configs.map((c) =>
+		c.rules
+			? {
+					...c,
+					rules: Object.fromEntries(
+						Object.entries(c.rules).filter(([k]) =>
+							KEEP.some((p) => k.startsWith(p)),
+						),
+					),
+				}
+			: c,
+	);
 
 export default defineConfig([
-  ...onlyKept(nextVitals),
-  // Biome's lint/performance/noImgElement covers this; keeping both makes suppressions collide.
-  { rules: { "@next/next/no-img-element": "off" } },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "node_modules/**"]),
+	...onlyKept(nextVitals),
+	// Biome auto-enables these via core/react/next domains; turning them off avoids duplicate warnings and colliding suppressions.
+	{
+		rules: {
+			"@next/next/no-img-element": "off",
+			"@next/next/google-font-display": "off",
+			"@next/next/no-head-element": "off",
+			"@next/next/no-sync-scripts": "off",
+			"react-hooks/rules-of-hooks": "off",
+			"react-hooks/exhaustive-deps": "off",
+		},
+	},
+	globalIgnores([
+		".next/**",
+		"out/**",
+		"build/**",
+		"next-env.d.ts",
+		"node_modules/**",
+	]),
 ]);

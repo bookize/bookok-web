@@ -1,38 +1,36 @@
 {
-  "name": "bookok-web",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build",
-    "start": "next start",
-    "typecheck": "tsgo --noEmit",
-    "typecheck:tsc": "tsc --noEmit",
-    "lint": "biome lint && eslint",
-    "format": "biome format --write",
-    "test": "vitest run"
-  },
-  "dependencies": {
-    "lucide-react": "^0.562.0",
-    "next": "^16.3.0",
-    "react": "19.2.3",
-    "react-dom": "19.2.3",
-    "sonner": "^2.0.7"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "2.6.10",
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^26.6.11",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "@typescript/native-preview": "7.0.0-dev.20260707.2",
-    "eslint": "^9",
-    "eslint-config-next": "16.1.1",
-    "tailwindcss": "^4",
-    "typescript": "^5",
-    "vitest": "^5.1.2"
-  },
-  "engines": {
-    "node": ">=26 <27"
-  }
+	"name": "bookok-web",
+	"version": "0.1.0",
+	"private": true,
+	"scripts": {
+		"dev": "next dev --turbopack",
+		"build": "next build",
+		"start": "next start",
+		"typecheck": "tsc --noEmit",
+		"lint": "biome check && eslint",
+		"format": "biome check --write --linter-enabled=false",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"lucide-react": "^0.562.0",
+		"next": "^16.3.0",
+		"react": "19.2.3",
+		"react-dom": "19.2.3",
+		"sonner": "^2.0.7"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.10",
+		"@tailwindcss/postcss": "^4",
+		"@types/node": "^26.6.11",
+		"@types/react": "^19",
+		"@types/react-dom": "^19",
+		"eslint": "^9",
+		"eslint-config-next": "16.1.1",
+		"tailwindcss": "^4",
+		"typescript": "^5",
+		"vitest": "^5.1.2"
+	},
+	"engines": {
+		"node": ">=26 <27"
+	}
 }
