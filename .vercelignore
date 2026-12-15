@@ -1,0 +1,6 @@
+marketing_auto/
+.agents/
+docs/
+.env*.local
+node_modules/
+.next/

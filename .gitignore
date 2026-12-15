@@ -9,3 +9,7 @@ next-env.d.ts
 .vercel
 .DS_Store
 *.log
+
+# Marketing automation (separate git repo)
+/marketing_auto/
+.env*.local
