@@ -4,6 +4,7 @@ import FeedbackButtons from "@features/engagement/FeedbackButtons";
 import { trackOutboundClick } from "@features/engagement/trackClick";
 import NearbyLibraryMapModal from "@features/libraries/NearbyLibraryMapModal";
 import ProfileGateModal from "@features/profile-gate/ProfileGateModal";
+import { CONCERN_MIN_LENGTH } from "@features/recommend-form/constants";
 import BookRecommendationCard from "@features/results/BookRecommendationCard";
 import {
 	ConcernNotAppliedBanner,
@@ -207,6 +208,11 @@ export default function RecommendResultWidget() {
 	};
 
 	const handleRetry = () => {
+		if (concern.trim().length < CONCERN_MIN_LENGTH) {
+			// Nothing valid to retry with (e.g. state lost on reload): ask again.
+			handleEditForm();
+			return;
+		}
 		if (activePreview !== "auto") {
 			setLocalPreview("auto");
 		}
@@ -386,10 +392,12 @@ export default function RecommendResultWidget() {
 							/>
 						)}
 
-						{/* Top 3 Grid (PC 3-col / Mobile stacked), blurred behind the profile gate */}
-						<div className="relative">
+						{/* Top 3 Grid (PC 3-col / Mobile stacked), blurred behind the profile gate.
+						    The cards and the gate share one grid cell, so the cell grows to fit
+						    whichever is taller and the gate never spills over the footer. */}
+						<div className="grid">
 							<div
-								className={`grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6 items-stretch transition-[filter] duration-300 ${
+								className={`col-start-1 row-start-1 grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6 items-stretch transition-[filter] duration-300 ${
 									isGated ? "blur-[10px] pointer-events-none select-none" : ""
 								}`}
 								inert={isGated}
@@ -435,7 +443,7 @@ export default function RecommendResultWidget() {
 								})}
 							</div>
 							{isGated && (
-								<div className="absolute inset-0 flex items-start justify-center px-1 pt-6 sm:pt-[60px] bg-[#FDFDFD]/30">
+								<div className="relative z-10 col-start-1 row-start-1 flex items-start justify-center px-1 pt-6 sm:pt-[60px] pb-6 bg-[#FDFDFD]/30">
 									<ProfileGateModal
 										isSubmitting={isProfileSubmitting}
 										onSubmit={handleSubmitProfile}

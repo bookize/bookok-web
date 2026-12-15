@@ -1,5 +1,6 @@
 "use client";
 
+import { CONCERN_MIN_LENGTH } from "@features/recommend-form/constants";
 import {
 	fetchRecommendations,
 	submitRecommendationProfile,
@@ -80,15 +81,12 @@ export function ConciergeProvider({ children }: { children: ReactNode }) {
 		}
 	}, []);
 
-	const retryLastRecommendation = useCallback(
-		() =>
-			submitRecommendation(
-				concern.trim().length >= 10
-					? concern
-					: "일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요",
-			),
-		[concern, submitRecommendation],
-	);
+	// Never retries with a concern the user did not write (e.g. after a reload
+	// wiped memory-only state); callers send the user back to the form instead.
+	const retryLastRecommendation = useCallback(async () => {
+		if (concern.trim().length < CONCERN_MIN_LENGTH) return null;
+		return submitRecommendation(concern);
+	}, [concern, submitRecommendation]);
 
 	const submitProfile = useCallback(
 		async (

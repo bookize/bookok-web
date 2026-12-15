@@ -7,7 +7,14 @@ import type {
 	RecommendationProfile,
 } from "@shared/api/types";
 import { Loader2 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+	type KeyboardEvent,
+	type RefObject,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -51,8 +58,8 @@ export default function ProfileGateModal({
 
 	return (
 		<div
+			// Inline overlay, not a modal: the page around it stays usable, so no aria-modal.
 			role="dialog"
-			aria-modal="true"
 			aria-labelledby={titleId}
 			aria-describedby={descId}
 			className="w-full max-w-[460px] bg-white rounded-[24px] border border-[#E5E7EB] shadow-[0_16px_40px_rgba(17,24,39,0.14)] px-5 sm:px-7 pt-7 pb-6"
@@ -84,29 +91,15 @@ export default function ProfileGateModal({
 						<span className="text-[13px] font-bold text-[#111827]">성별</span>
 						<span className="text-[11px] font-bold text-[#16A34A]">필수</span>
 					</legend>
-					<div className="flex gap-2" role="radiogroup" aria-label="성별">
-						{GENDERS.map((option, i) => {
-							const selected = gender === option.value;
-							return (
-								// biome-ignore lint/a11y/useSemanticElements: segmented radio styled as buttons, same pattern as the age chips.
-								<button
-									key={option.value}
-									ref={i === 0 ? firstFieldRef : undefined}
-									type="button"
-									role="radio"
-									aria-checked={selected}
-									onClick={() => setGender(option.value)}
-									className={`flex-1 min-h-[40px] px-3 rounded-[12px] border text-[13px] transition-colors cursor-pointer ${
-										selected
-											? "bg-[#ECFDF5] border-[#16A34A] text-[#15803D] font-bold"
-											: "bg-white border-[#E5E7EB] text-[#374151] hover:border-[#D1D5DB]"
-									}`}
-								>
-									{option.label}
-								</button>
-							);
-						})}
-					</div>
+					<ChipRadioGroup
+						label="성별"
+						options={GENDERS}
+						value={gender}
+						onChange={setGender}
+						firstRef={firstFieldRef}
+						className="flex gap-2"
+						chipClassName="flex-1 min-h-[40px] px-3 rounded-[12px] text-[13px]"
+					/>
 				</fieldset>
 
 				{/* 연령대 */}
@@ -115,32 +108,14 @@ export default function ProfileGateModal({
 						<span className="text-[13px] font-bold text-[#111827]">연령대</span>
 						<span className="text-[11px] font-bold text-[#16A34A]">필수</span>
 					</legend>
-					<div
+					<ChipRadioGroup
+						label="연령대"
+						options={AGE_GROUPS}
+						value={ageGroup}
+						onChange={setAgeGroup}
 						className="flex flex-wrap gap-1.5"
-						role="radiogroup"
-						aria-label="연령대"
-					>
-						{AGE_GROUPS.map((option) => {
-							const selected = ageGroup === option.value;
-							return (
-								// biome-ignore lint/a11y/useSemanticElements: chip-styled radio; swapping to <input type="radio"> is a UI rework.
-								<button
-									key={option.value}
-									type="button"
-									role="radio"
-									aria-checked={selected}
-									onClick={() => setAgeGroup(option.value)}
-									className={`min-h-[28px] px-3 rounded-full border text-[12px] transition-colors cursor-pointer ${
-										selected
-											? "bg-[#ECFDF5] border-[#16A34A] text-[#15803D] font-bold"
-											: "bg-white border-[#E5E7EB] text-[#374151] hover:border-[#D1D5DB]"
-									}`}
-								>
-									{option.label}
-								</button>
-							);
-						})}
-					</div>
+						chipClassName="min-h-[28px] px-3 rounded-full text-[12px]"
+					/>
 				</fieldset>
 
 				{/* 이메일 (선택) */}
@@ -204,6 +179,80 @@ export default function ProfileGateModal({
 					</p>
 				</div>
 			</form>
+		</div>
+	);
+}
+
+interface ChipRadioGroupProps<T extends string> {
+	label: string;
+	options: ReadonlyArray<{ value: T; label: string }>;
+	value: T | null;
+	onChange: (value: T) => void;
+	firstRef?: RefObject<HTMLButtonElement | null>;
+	className: string;
+	chipClassName: string;
+}
+
+const NEXT_KEYS = new Set(["ArrowRight", "ArrowDown"]);
+const PREV_KEYS = new Set(["ArrowLeft", "ArrowUp"]);
+
+/**
+ * Chip-styled radio group with WAI-ARIA radio keyboard behavior: one tab stop
+ * (the checked chip, or the first when none is checked) and arrow keys that
+ * move focus and selection together, wrapping at either end.
+ */
+function ChipRadioGroup<T extends string>({
+	label,
+	options,
+	value,
+	onChange,
+	firstRef,
+	className,
+	chipClassName,
+}: ChipRadioGroupProps<T>) {
+	const chipRefs = useRef<Array<HTMLButtonElement | null>>([]);
+	const checkedIndex = options.findIndex((o) => o.value === value);
+	const tabStop = Math.max(checkedIndex, 0);
+
+	const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+		let step = 0;
+		if (NEXT_KEYS.has(e.key)) step = 1;
+		else if (PREV_KEYS.has(e.key)) step = -1;
+		else return;
+		e.preventDefault();
+		const next = (i + step + options.length) % options.length;
+		onChange(options[next].value);
+		chipRefs.current[next]?.focus();
+	};
+
+	return (
+		<div className={className} role="radiogroup" aria-label={label}>
+			{options.map((option, i) => {
+				const selected = value === option.value;
+				return (
+					// biome-ignore lint/a11y/useSemanticElements: chip-styled radio; swapping to <input type="radio"> is a UI rework.
+					<button
+						key={option.value}
+						ref={(el) => {
+							chipRefs.current[i] = el;
+							if (i === 0 && firstRef) firstRef.current = el;
+						}}
+						type="button"
+						role="radio"
+						aria-checked={selected}
+						tabIndex={i === tabStop ? 0 : -1}
+						onClick={() => onChange(option.value)}
+						onKeyDown={(e) => handleKeyDown(e, i)}
+						className={`${chipClassName} border transition-colors cursor-pointer ${
+							selected
+								? "bg-[#ECFDF5] border-[#16A34A] text-[#15803D] font-bold"
+								: "bg-white border-[#E5E7EB] text-[#374151] hover:border-[#D1D5DB]"
+						}`}
+					>
+						{option.label}
+					</button>
+				);
+			})}
 		</div>
 	);
 }
