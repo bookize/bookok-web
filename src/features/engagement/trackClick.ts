@@ -17,7 +17,11 @@ export function trackOutboundClick(payload: ClickEventPayload): void {
 	if (!apiBody) return; // library / e-book clicks are not collected
 
 	try {
-		const body = JSON.stringify(apiBody);
+		const { requestId, ...rest } = apiBody;
+		const url = apiUrl(
+			`/api/v1/recommendations/${encodeURIComponent(requestId)}/clicks`,
+		);
+		const body = JSON.stringify(rest);
 
 		if (
 			typeof navigator !== "undefined" &&
@@ -25,11 +29,11 @@ export function trackOutboundClick(payload: ClickEventPayload): void {
 		) {
 			// Send a plain string (text/plain): bookok-api reads it as JSON, and an
 			// application/json Blob would need a CORS preflight that sendBeacon cannot do.
-			const sent = navigator.sendBeacon(apiUrl("/api/clicks"), body);
+			const sent = navigator.sendBeacon(url, body);
 			if (sent) return;
 		}
 
-		void fetch(apiUrl("/api/clicks"), {
+		void fetch(url, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body,

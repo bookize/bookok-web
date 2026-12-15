@@ -1,8 +1,9 @@
 // API client for Book,ok Adult Book Concierge (/recommend)
-// Calls FastAPI backend via Next.js same-origin /api/* rewrites,
+// Calls bookok-api directly from the browser (NEXT_PUBLIC_API_BASE_URL, /api/v1/*),
 // or uses mock responses when NEXT_PUBLIC_API_MOCK !== 'false'.
 
 import { apiUrl } from "@shared/lib/api";
+import { getSessionId } from "@shared/lib/session";
 import {
 	fromApiLibrariesResponse,
 	fromApiRecommendationResponse,
@@ -16,6 +17,7 @@ import {
 	type FeedbackRequest,
 	type LibraryAvailabilityResponse,
 	type ProfileSubmitRequest,
+	type RateLimitReason,
 	type RecommendationRequest,
 	type RecommendationResponse,
 } from "./types";
@@ -27,9 +29,29 @@ export function isConciergeMockMode(): boolean {
 	return process.env.NEXT_PUBLIC_API_MOCK !== "false";
 }
 
+const RATE_LIMIT_MESSAGES: Record<RateLimitReason, string> = {
+	minute: "요청이 많아 잠시 쉬고 있어요. 1분 뒤 다시 시도해 주세요.",
+	daily: "오늘 추천을 모두 사용했어요. 내일 다시 이용해 주세요.",
+	global: "오늘은 추천 요청이 많아 마감됐어요. 내일 다시 이용해 주세요.",
+};
+
+/** 429 `reason`별 안내 문구(bookok-api docs/03-api-spec.md). 모르는 값은 `minute` 문구로. */
+export function rateLimitMessage(reason: string | null | undefined): {
+	reason?: RateLimitReason;
+	message: string;
+} {
+	if (reason === "minute" || reason === "daily" || reason === "global") {
+		return { reason, message: RATE_LIMIT_MESSAGES[reason] };
+	}
+	return {
+		message: "요청이 많아 잠시 쉬고 있어요. 잠시 후 다시 시도해 주세요.",
+	};
+}
+
 async function parseErrorResponse(res: Response): Promise<ConciergeApiError> {
-	// bookok-api errors are `{ error, field? }`; user-facing text comes from the status below.
-	let body: { error?: string; field?: string | null } = {};
+	// bookok-api errors are `{ error, field?, reason? }`; user-facing text comes from the status below.
+	let body: { error?: string; field?: string | null; reason?: string | null } =
+		{};
 	try {
 		body = (await res.json()) as typeof body;
 	} catch {
@@ -45,10 +67,13 @@ async function parseErrorResponse(res: Response): Promise<ConciergeApiError> {
 		);
 	}
 	if (res.status === 429) {
+		const { reason, message } = rateLimitMessage(body.reason);
 		return new ConciergeApiError(
 			429,
 			"rate_limited",
-			"요청이 많아 잠시 쉬고 있어요. 잠시 후 다시 시도해 주세요.",
+			message,
+			undefined,
+			reason,
 		);
 	}
 	if (res.status === 409) {
@@ -73,7 +98,8 @@ async function parseErrorResponse(res: Response): Promise<ConciergeApiError> {
 }
 
 /**
- * S2. Request book recommendations (POST /api/recommendations)
+ * S2. Request book recommendations (POST /api/v1/recommendations)
+ * Sends the anonymous `X-Session-Id` used by the non-login rate limit.
  */
 export async function fetchRecommendations(
 	payload: RecommendationRequest,
@@ -91,9 +117,12 @@ export async function fetchRecommendations(
 	externalSignal?.addEventListener("abort", onAbort, { once: true });
 
 	try {
-		const res = await fetch(apiUrl("/api/recommendations"), {
+		const res = await fetch(apiUrl("/api/v1/recommendations"), {
 			method: "POST",
-			headers: { "Content-Type": "application/json" },
+			headers: {
+				"Content-Type": "application/json",
+				"X-Session-Id": getSessionId(),
+			},
 			body: JSON.stringify(toApiRecommendationRequest(payload)),
 			signal: controller.signal,
 		});
@@ -126,8 +155,8 @@ export async function fetchRecommendations(
 }
 
 /**
- * S2-1. Submit gender/age (+ optional email) that unlocks the blurred results.
- * pending bookok-api: endpoint path is provisional until the BE spec lands.
+ * S2-1. Submit gender/age (+ optional email) that unlocks the blurred results
+ * (POST /api/v1/recommendations/{requestId}/profile).
  */
 export async function submitRecommendationProfile(
 	payload: ProfileSubmitRequest,
@@ -143,7 +172,7 @@ export async function submitRecommendationProfile(
 	try {
 		const res = await fetch(
 			apiUrl(
-				`/api/recommendations/${encodeURIComponent(payload.requestId)}/profile`,
+				`/api/v1/recommendations/${encodeURIComponent(payload.requestId)}/profile`,
 			),
 			{
 				method: "POST",
@@ -168,7 +197,7 @@ export async function submitRecommendationProfile(
 }
 
 /**
- * S4. Fetch library holdings & loan availability (GET /api/books/{isbn}/libraries?region=)
+ * S4. Fetch library holdings & loan availability (GET /api/v1/books/{isbn}/libraries?region=)
  */
 export async function fetchBookLibraries(
 	isbn: string,
@@ -186,7 +215,7 @@ export async function fetchBookLibraries(
 		const params = new URLSearchParams({ region: regionCode });
 		const res = await fetch(
 			apiUrl(
-				`/api/books/${encodeURIComponent(isbn)}/libraries?${params.toString()}`,
+				`/api/v1/books/${encodeURIComponent(isbn)}/libraries?${params.toString()}`,
 			),
 			{ signal: controller.signal },
 		);
@@ -212,7 +241,7 @@ export async function fetchBookLibraries(
 }
 
 /**
- * S5. Submit per-book recommendation feedback (POST /api/feedback)
+ * S5. Submit per-book recommendation feedback (POST /api/v1/recommendations/{requestId}/feedback)
  * Returns 'submitted' on 200/204, 'already_submitted' on 409, or 'ignored' on 404.
  */
 export async function submitFeedback(
@@ -227,11 +256,17 @@ export async function submitFeedback(
 	if (payload.reasonChip) return "ignored";
 
 	try {
-		const res = await fetch(apiUrl("/api/feedback"), {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(toApiFeedbackBody(payload)),
-		});
+		const { requestId, ...body } = toApiFeedbackBody(payload);
+		const res = await fetch(
+			apiUrl(
+				`/api/v1/recommendations/${encodeURIComponent(requestId)}/feedback`,
+			),
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(body),
+			},
+		);
 
 		if (res.status === 204 || res.ok) return "submitted";
 		if (res.status === 409) return "already_submitted";

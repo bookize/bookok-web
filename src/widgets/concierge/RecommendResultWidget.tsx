@@ -102,6 +102,8 @@ export default function RecommendResultWidget() {
 					429,
 					"rate_limited",
 					"요청이 많아 잠시 쉬고 있어요. 1분 뒤 다시 시도해 주세요.",
+					undefined,
+					"minute",
 				),
 				response: null,
 			};
