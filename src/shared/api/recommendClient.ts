@@ -7,14 +7,15 @@ import {
 	fromApiLibrariesResponse,
 	fromApiRecommendationResponse,
 	toApiFeedbackBody,
+	toApiProfileBody,
 	toApiRecommendationRequest,
-	toFormField,
 } from "./adapter";
 import { getMockLibraries, getMockRecommendations } from "./mock";
 import {
 	ConciergeApiError,
 	type FeedbackRequest,
 	type LibraryAvailabilityResponse,
+	type ProfileSubmitRequest,
 	type RecommendationRequest,
 	type RecommendationResponse,
 } from "./types";
@@ -40,7 +41,7 @@ async function parseErrorResponse(res: Response): Promise<ConciergeApiError> {
 			res.status,
 			"invalid_input",
 			"입력한 조건을 다시 확인해 주세요.",
-			toFormField(body.field),
+			body.field ?? undefined,
 		);
 	}
 	if (res.status === 429) {
@@ -121,6 +122,48 @@ export async function fetchRecommendations(
 	} finally {
 		clearTimeout(timeoutId);
 		externalSignal?.removeEventListener("abort", onAbort);
+	}
+}
+
+/**
+ * S2-1. Submit gender/age (+ optional email) that unlocks the blurred results.
+ * pending bookok-api: endpoint path is provisional until the BE spec lands.
+ */
+export async function submitRecommendationProfile(
+	payload: ProfileSubmitRequest,
+): Promise<void> {
+	if (isConciergeMockMode()) {
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		return;
+	}
+
+	const controller = new AbortController();
+	const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+	try {
+		const res = await fetch(
+			apiUrl(
+				`/api/recommendations/${encodeURIComponent(payload.requestId)}/profile`,
+			),
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(toApiProfileBody(payload)),
+				signal: controller.signal,
+			},
+		);
+		if (!res.ok) {
+			throw await parseErrorResponse(res);
+		}
+	} catch (err) {
+		if (err instanceof ConciergeApiError) throw err;
+		throw new ConciergeApiError(
+			503,
+			"network",
+			"네트워크 연결이 불안정해요. 잠시 후 다시 시도해 주세요.",
+		);
+	} finally {
+		clearTimeout(timeoutId);
 	}
 }
 

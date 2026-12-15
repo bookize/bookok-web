@@ -1,6 +1,6 @@
 "use client";
 
-import type { ConciergeApiError, RelaxSuggestion } from "@shared/api/types";
+import type { ConciergeApiError } from "@shared/api/types";
 import {
 	AlertTriangle,
 	BookX,
@@ -8,7 +8,6 @@ import {
 	SlidersHorizontal,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import RelaxSuggestionsBar from "./RelaxSuggestionsBar";
 
 const LOADING_MESSAGES = [
 	"고민의 맥락을 분석하고 있어요...",
@@ -110,15 +109,7 @@ export function ConcernNotAppliedBanner({
 	);
 }
 
-export function EmptyResultView({
-	relaxSuggestions,
-	onApplyRelax,
-	onEditForm,
-}: {
-	relaxSuggestions?: RelaxSuggestion[];
-	onApplyRelax: (suggestion: RelaxSuggestion) => void;
-	onEditForm: () => void;
-}) {
+export function EmptyResultView({ onEditForm }: { onEditForm: () => void }) {
 	return (
 		<div className="bg-white rounded-[28px] lg:rounded-[32px] border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6 sm:p-10 text-center space-y-5">
 			<div className="mx-auto w-14 h-14 rounded-2xl bg-[#F9FAFB] border border-gray-100 flex items-center justify-center text-[#6B7280]">
@@ -126,22 +117,13 @@ export function EmptyResultView({
 			</div>
 			<div className="space-y-1.5 max-w-md mx-auto">
 				<h3 className="text-[18px] font-bold text-[#1A1A1A] tracking-[-0.02em]">
-					조건에 꼭 맞는 책을 찾지 못했어요
+					고민에 꼭 맞는 책을 찾지 못했어요
 				</h3>
 				<p className="text-[13px] text-[#6B7280] leading-relaxed">
-					선택한 분량이나 카테고리 조건을 조금 넓히면 고민에 맞는 더 좋은 책을
+					고민을 조금 더 구체적으로 적거나 다른 표현으로 바꾸면 더 좋은 책을
 					찾을 수 있어요.
 				</p>
 			</div>
-
-			{relaxSuggestions && relaxSuggestions.length > 0 && (
-				<div className="max-w-lg mx-auto text-left">
-					<RelaxSuggestionsBar
-						suggestions={relaxSuggestions}
-						onApply={onApplyRelax}
-					/>
-				</div>
-			)}
 
 			<div>
 				<button
@@ -150,7 +132,7 @@ export function EmptyResultView({
 					className="min-h-[46px] px-6 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white text-[14px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
 				>
 					<SlidersHorizontal size={15} />
-					<span>조건 직접 수정하기</span>
+					<span>고민 다시 적기</span>
 				</button>
 			</div>
 		</div>

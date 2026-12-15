@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
 	fromApiLibrariesResponse,
 	fromApiRecommendationResponse,
+	toApiProfileBody,
+	toApiRecommendationRequest,
 } from "./adapter";
 
 describe("fromApiLibrariesResponse", () => {
@@ -78,7 +80,7 @@ describe("fromApiLibrariesResponse", () => {
 });
 
 describe("fromApiRecommendationResponse", () => {
-	it("ranks items, keeps null pages empty, and maps known relax suggestions only", () => {
+	it("ranks items and keeps null pages empty", () => {
 		const res = fromApiRecommendationResponse({
 			requestId: "r",
 			concernApplied: true,
@@ -94,29 +96,43 @@ describe("fromApiRecommendationResponse", () => {
 					buyUrl: "b",
 				},
 			],
-			relaxSuggestions: [
-				{ field: "pageRange", value: "any", extraCount: 2 },
-				{ field: "kdc", value: "1", extraCount: 1 },
-				{ field: "pageRange", value: "bogus", extraCount: 1 },
-				{ field: "pageRange", value: "toString", extraCount: 1 },
-			],
 		});
 
 		expect(res.recommendations[0]).toMatchObject({
 			rank: 1,
 			pageCount: undefined,
 		});
-		expect(res.relaxSuggestions).toEqual([
-			{ label: "분량 상관없이 보기 (+2권)", patch: { pageRange: "any" } },
-		]);
+	});
+});
+
+describe("toApiRecommendationRequest", () => {
+	it("sends the trimmed concern only", () => {
+		expect(
+			toApiRecommendationRequest({ concern: "  이직 고민이에요  " }),
+		).toEqual({ concern: "이직 고민이에요" });
+	});
+});
+
+describe("toApiProfileBody", () => {
+	it("maps age group to the age code and omits a blank email", () => {
+		expect(
+			toApiProfileBody({
+				requestId: "r",
+				gender: "none",
+				ageGroup: "60s_plus",
+				email: "   ",
+			}),
+		).toEqual({ gender: "none", ageGroup: "60" });
 	});
 
-	it("defaults missing relaxSuggestions to an empty list", () => {
-		const res = fromApiRecommendationResponse({
-			requestId: "r",
-			concernApplied: false,
-			items: [],
-		});
-		expect(res.relaxSuggestions).toEqual([]);
+	it("keeps a trimmed email when given", () => {
+		expect(
+			toApiProfileBody({
+				requestId: "r",
+				gender: "female",
+				ageGroup: "child",
+				email: " a@b.kr ",
+			}),
+		).toEqual({ gender: "female", ageGroup: "8", email: "a@b.kr" });
 	});
 });

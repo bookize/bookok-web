@@ -1,355 +1,186 @@
 "use client";
 
-import type {
-	AgeGroup,
-	PageRange,
-	RecommendationRequest,
-} from "@shared/api/types";
-import { Check, Loader2 } from "lucide-react";
+import { ArrowRight, ChevronRight, Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
-	AGE_GROUPS,
-	CATEGORIES,
 	CONCERN_MAX_LENGTH,
 	CONCERN_MIN_LENGTH,
 	EXAMPLE_CONCERNS,
-	MAX_CATEGORY_COUNT,
-	PAGE_RANGES,
 } from "./constants";
 
-export interface RecommendFormInitialValues {
-	ageGroup: AgeGroup;
-	pageRange: PageRange;
-	categories: string[];
-	concern: string;
-}
+const PROCESS_STEPS = ["고민 입력", "목차까지 분석", "맞춤 도서 3권 추천"];
 
 interface RecommendFormProps {
-	initialValues?: RecommendFormInitialValues;
+	initialConcern?: string;
 	isSubmitting?: boolean;
-	serverFieldError?: { field?: string; message: string } | null;
-	onSubmit: (request: RecommendationRequest) => void;
+	serverError?: string | null;
+	onSubmit: (concern: string) => void;
 }
 
 export default function RecommendForm({
-	initialValues,
+	initialConcern = "",
 	isSubmitting = false,
-	serverFieldError,
+	serverError,
 	onSubmit,
 }: RecommendFormProps) {
-	const [ageGroup, setAgeGroup] = useState<AgeGroup>(
-		initialValues?.ageGroup ?? "30s",
-	);
-	const [pageRange, setPageRange] = useState<PageRange>(
-		initialValues?.pageRange ?? "201-350",
-	);
-	const [categories, setCategories] = useState<string[]>(
-		initialValues?.categories ?? [],
-	);
-	const [concern, setConcern] = useState<string>(initialValues?.concern ?? "");
+	const [concern, setConcern] = useState(initialConcern);
+	const [error, setError] = useState<string | null>(null);
+	const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-	const [errors, setErrors] = useState<{
-		categories?: string;
-		concern?: string;
-	}>({});
-
-	const categoriesRef = useRef<HTMLDivElement>(null);
-	const concernSectionRef = useRef<HTMLDivElement>(null);
-	const concernTextareaRef = useRef<HTMLTextAreaElement>(null);
-
-	const handleToggleCategory = (id: string) => {
-		setErrors((prev) => ({ ...prev, categories: undefined }));
-		setCategories((prev) => {
-			if (prev.includes(id)) {
-				return prev.filter((item) => item !== id);
-			}
-			if (prev.length >= MAX_CATEGORY_COUNT) {
-				toast.info(
-					`선호 카테고리는 최대 ${MAX_CATEGORY_COUNT}개까지 선택할 수 있어요.`,
-				);
-				return prev;
-			}
-			return [...prev, id];
-		});
+	const handleSelectExample = (text: string) => {
+		setConcern(text);
+		setError(null);
+		textareaRef.current?.focus();
 	};
 
-	const handleSelectExample = (example: string) => {
-		setConcern(example);
-		setErrors((prev) => ({ ...prev, concern: undefined }));
-		concernTextareaRef.current?.focus();
-	};
-
-	const handleFormSubmit = (e: React.FormEvent) => {
+	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
 		if (isSubmitting) return;
 
-		const trimmedConcern = concern.trim();
-		const nextErrors: { categories?: string; concern?: string } = {};
-
-		if (categories.length === 0) {
-			nextErrors.categories = "선호 카테고리를 최소 1개 이상 선택해 주세요.";
-		}
-		if (trimmedConcern.length < CONCERN_MIN_LENGTH) {
-			nextErrors.concern = `고민이나 읽고 싶은 주제를 ${CONCERN_MIN_LENGTH}자 이상 적어 주세요.`;
-		} else if (trimmedConcern.length > CONCERN_MAX_LENGTH) {
-			nextErrors.concern = `최대 ${CONCERN_MAX_LENGTH}자까지 입력할 수 있어요.`;
+		const trimmed = concern.trim();
+		let nextError: string | null = null;
+		if (trimmed.length < CONCERN_MIN_LENGTH) {
+			nextError = `고민이나 읽고 싶은 주제를 ${CONCERN_MIN_LENGTH}자 이상 적어 주세요.`;
+		} else if (trimmed.length > CONCERN_MAX_LENGTH) {
+			nextError = `최대 ${CONCERN_MAX_LENGTH}자까지 입력할 수 있어요.`;
 		}
 
-		if (nextErrors.categories || nextErrors.concern) {
-			setErrors(nextErrors);
-			if (nextErrors.categories) {
-				categoriesRef.current?.scrollIntoView({
-					behavior: "smooth",
-					block: "center",
-				});
-				toast.error(nextErrors.categories);
-			} else if (nextErrors.concern) {
-				concernSectionRef.current?.scrollIntoView({
-					behavior: "smooth",
-					block: "center",
-				});
-				concernTextareaRef.current?.focus();
-				toast.error(nextErrors.concern);
-			}
+		if (nextError) {
+			setError(nextError);
+			textareaRef.current?.focus();
+			toast.error(nextError);
 			return;
 		}
 
-		onSubmit({
-			ageGroup,
-			pageRange,
-			categories,
-			concern: trimmedConcern,
-		});
+		onSubmit(trimmed);
 	};
 
-	const trimmedLength = concern.trim().length;
-	const activeServerConcernErr =
-		serverFieldError?.field === "concern"
-			? serverFieldError.message
-			: undefined;
-	const activeServerCatErr =
-		serverFieldError?.field === "categories"
-			? serverFieldError.message
-			: undefined;
+	const shownError = error || serverError;
 
 	return (
-		<form onSubmit={handleFormSubmit} noValidate className="w-full space-y-4">
-			<div className="bg-white rounded-[28px] lg:rounded-[32px] border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-5 sm:p-6 lg:p-7 space-y-6">
-				{/* 1. 연령대 */}
-				<section className="space-y-2.5">
-					<h2 className="text-[15px] font-bold text-[#1A1A1A] tracking-[-0.02em]">
-						연령대
-					</h2>
-					<div
-						className="flex flex-wrap gap-2"
-						role="radiogroup"
-						aria-label="연령대 선택"
+		<form onSubmit={handleSubmit} noValidate className="w-full">
+			{/* 입력 카드 */}
+			<div
+				className={`bg-white rounded-[24px] border shadow-[0_12px_32px_rgba(17,24,39,0.06)] pt-5 sm:pt-6 pb-4 sm:pb-5 pl-5 sm:pl-6 pr-4 sm:pr-5 space-y-4 transition-colors ${
+					shownError ? "border-[#DC2626]" : "border-[#E5E7EB]"
+				}`}
+			>
+				<label htmlFor="concierge-concern-input" className="sr-only">
+					지금 읽고 싶은 주제나 고민
+				</label>
+				<textarea
+					id="concierge-concern-input"
+					ref={textareaRef}
+					value={concern}
+					maxLength={CONCERN_MAX_LENGTH}
+					onChange={(e) => {
+						setConcern(e.target.value);
+						if (error) setError(null);
+					}}
+					placeholder="예) 일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요"
+					rows={3}
+					aria-invalid={Boolean(shownError)}
+					aria-describedby={shownError ? "concierge-concern-error" : undefined}
+					className="block w-full h-[84px] resize-none bg-transparent text-[16px] sm:text-[17px] leading-[1.5] text-[#111827] placeholder:text-[#9CA3AF] outline-none"
+				/>
+
+				<div className="h-px bg-[#F3F4F6]" />
+
+				<div className="flex items-center justify-between gap-3">
+					<p
+						id="concierge-concern-error"
+						role={shownError ? "alert" : undefined}
+						className="min-w-0 text-[12px] font-semibold text-[#DC2626]"
 					>
-						{AGE_GROUPS.map((option) => {
-							const selected = ageGroup === option.value;
-							return (
-								// biome-ignore lint/a11y/useSemanticElements: chip-styled radio; swapping to <input type="radio"> is a UI rework.
-								<button
-									key={option.value}
-									type="button"
-									role="radio"
-									aria-checked={selected}
-									onClick={() => setAgeGroup(option.value)}
-									className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-[13px] transition-all cursor-pointer active:scale-95 border ${
-										selected
-											? "bg-[#ECFDF5] border-[#16A34A] text-[#15803D] font-bold shadow-[0_1px_2px_rgba(22,163,74,0.08)]"
-											: "bg-white border-[#E5E7EB] text-[#1A1A1A] hover:border-gray-300 font-medium"
-									}`}
-								>
-									{option.label}
-								</button>
-							);
-						})}
-					</div>
-				</section>
-
-				{/* 2. 원하는 분량 */}
-				<section className="space-y-2.5">
-					<h2 className="text-[15px] font-bold text-[#1A1A1A] tracking-[-0.02em]">
-						원하는 분량
-					</h2>
-					<div
-						className="flex flex-wrap gap-2"
-						role="radiogroup"
-						aria-label="원하는 분량 선택"
-					>
-						{PAGE_RANGES.map((option) => {
-							const selected = pageRange === option.value;
-							return (
-								// biome-ignore lint/a11y/useSemanticElements: chip-styled radio; swapping to <input type="radio"> is a UI rework.
-								<button
-									key={option.value}
-									type="button"
-									role="radio"
-									aria-checked={selected}
-									onClick={() => setPageRange(option.value)}
-									className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-[13px] transition-all cursor-pointer active:scale-95 border ${
-										selected
-											? "bg-[#ECFDF5] border-[#16A34A] text-[#15803D] font-bold shadow-[0_1px_2px_rgba(22,163,74,0.08)]"
-											: "bg-white border-[#E5E7EB] text-[#1A1A1A] hover:border-gray-300 font-medium"
-									}`}
-								>
-									{option.label}
-								</button>
-							);
-						})}
-					</div>
-				</section>
-
-				{/* 3. 선호 카테고리 */}
-				<section ref={categoriesRef} className="space-y-2.5">
-					<div className="flex items-baseline justify-between gap-2">
-						<div className="flex flex-wrap items-baseline gap-2">
-							<h2 className="text-[15px] font-bold text-[#1A1A1A] tracking-[-0.02em]">
-								선호 카테고리
-							</h2>
-							<span className="text-[12px] text-[#6B7280]">
-								최대 {MAX_CATEGORY_COUNT}개 · 추천 후보를 좁히는 데 쓰여요
-							</span>
-						</div>
-						<span
-							className={`shrink-0 text-[12px] font-bold ${
-								categories.length > 0 ? "text-[#16A34A]" : "text-[#9CA3AF]"
-							}`}
-						>
-							{categories.length} / {MAX_CATEGORY_COUNT} 선택
-						</span>
-					</div>
-
-					{/* biome-ignore lint/a11y/useSemanticElements: chip group; <fieldset> would need style resets. */}
-					<div
-						className="flex flex-wrap gap-2"
-						role="group"
-						aria-label="선호 카테고리 선택"
-					>
-						{CATEGORIES.map((cat) => {
-							const selected = categories.includes(cat.id);
-							return (
-								<button
-									key={cat.id}
-									type="button"
-									aria-pressed={selected}
-									onClick={() => handleToggleCategory(cat.id)}
-									className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-[13px] transition-all cursor-pointer active:scale-95 border ${
-										selected
-											? "bg-[#ECFDF5] border-[#16A34A] text-[#15803D] font-bold shadow-[0_1px_2px_rgba(22,163,74,0.08)]"
-											: "bg-white border-[#E5E7EB] text-[#1A1A1A] hover:border-gray-300 font-medium"
-									}`}
-								>
-									{cat.label}
-								</button>
-							);
-						})}
-					</div>
-
-					{(errors.categories || activeServerCatErr) && (
-						<p
-							className="text-[12px] font-semibold text-[#DC2626]"
-							role="alert"
-						>
-							{errors.categories || activeServerCatErr}
-						</p>
-					)}
-				</section>
-
-				{/* 4. 지금 읽고 싶은 독서 주제 혹은 고민 */}
-				<section ref={concernSectionRef} className="space-y-2.5">
-					<div className="flex flex-wrap items-baseline gap-2">
-						<label
-							htmlFor="concierge-concern-input"
-							className="text-[15px] font-bold text-[#1A1A1A] tracking-[-0.02em]"
-						>
-							지금 읽고 싶은 독서 주제 혹은 고민을 적어 주세요
-						</label>
-						<span className="text-[12px] text-[#6B7280]">
-							{CONCERN_MIN_LENGTH}~{CONCERN_MAX_LENGTH}자
-						</span>
-					</div>
-
-					<textarea
-						id="concierge-concern-input"
-						ref={concernTextareaRef}
-						value={concern}
-						maxLength={CONCERN_MAX_LENGTH}
-						onChange={(e) => {
-							setConcern(e.target.value);
-							if (errors.concern)
-								setErrors((prev) => ({ ...prev, concern: undefined }));
-						}}
-						placeholder="예) 일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요"
-						rows={4}
-						className={`w-full rounded-2xl border bg-white p-3.5 text-[14px] leading-relaxed text-[#1A1A1A] placeholder:text-[#9CA3AF] outline-none transition-all resize-none ${
-							errors.concern || activeServerConcernErr
-								? "border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/15"
-								: "border-[#E5E7EB] focus:border-[#16A34A] focus:ring-2 focus:ring-[#16A34A]/15"
-						}`}
-					/>
-
-					<div className="flex items-center justify-between gap-2 text-[12px]">
-						<div className="min-h-[18px]">
-							{errors.concern || activeServerConcernErr ? (
-								<span className="font-semibold text-[#DC2626]" role="alert">
-									{errors.concern || activeServerConcernErr}
-								</span>
-							) : trimmedLength > 0 && trimmedLength < CONCERN_MIN_LENGTH ? (
-								<span className="font-medium text-amber-600">
-									{CONCERN_MIN_LENGTH - trimmedLength}자 더 입력해 주세요
-								</span>
-							) : trimmedLength >= CONCERN_MIN_LENGTH ? (
-								<span className="inline-flex items-center gap-1 font-medium text-[#059669]">
-									<Check size={13} />
-									고민이 충분해요
-								</span>
-							) : null}
-						</div>
-						<span className="text-[#6B7280] tabular-nums">
+						{shownError}
+					</p>
+					<div className="flex items-center gap-3.5 shrink-0">
+						<span className="text-[12px] text-[#9CA3AF] tabular-nums">
 							{concern.length} / {CONCERN_MAX_LENGTH}
 						</span>
+						<button
+							type="submit"
+							disabled={isSubmitting}
+							className="min-h-[41px] pl-[18px] pr-4 rounded-[14px] bg-[#16A34A] hover:bg-[#15803D] text-white text-[14px] font-bold inline-flex items-center gap-1.5 transition-colors active:scale-[0.98] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+						>
+							<span>{isSubmitting ? "찾고 있어요" : "추천받기"}</span>
+							{isSubmitting ? (
+								<Loader2 size={16} className="animate-spin" />
+							) : (
+								<ArrowRight size={16} />
+							)}
+						</button>
 					</div>
-
-					{/* 예시 고민 4종 */}
-					<div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 pt-0.5">
-						{EXAMPLE_CONCERNS.map((example) => {
-							const isActive = concern.trim() === example;
-							return (
-								<button
-									key={example}
-									type="button"
-									onClick={() => handleSelectExample(example)}
-									className={`min-h-[34px] text-left px-3.5 py-1.5 rounded-full text-[12px] transition-all cursor-pointer active:scale-[0.99] border ${
-										isActive
-											? "bg-[#ECFDF5] border-[#16A34A] text-[#15803D] font-semibold"
-											: "bg-[#F9FAFB] sm:bg-white border-[#E5E7EB] text-[#4B5563] hover:text-[#1A1A1A] hover:border-gray-300"
-									}`}
-								>
-									{example}
-								</button>
-							);
-						})}
-					</div>
-				</section>
+				</div>
 			</div>
 
-			{/* 추천받기 CTA */}
-			<button
-				type="submit"
-				disabled={isSubmitting}
-				className="w-full min-h-[50px] rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-bold text-[15px] shadow-sm shadow-[#16A34A]/20 flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-			>
-				{isSubmitting && <Loader2 size={18} className="animate-spin" />}
-				<span>{isSubmitting ? "추천 도서를 찾고 있어요..." : "추천받기"}</span>
-			</button>
+			{/* 예시 고민 */}
+			<section className="mt-9 space-y-3" aria-labelledby="example-heading">
+				<div className="flex items-center justify-between gap-3">
+					<h2
+						id="example-heading"
+						className="text-[15px] font-bold text-[#111827]"
+					>
+						이런 고민으로 시작해 보세요
+					</h2>
+					<span className="text-[12px] text-[#9CA3AF]">
+						누르면 입력창에 채워져요
+					</span>
+				</div>
+				<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+					{EXAMPLE_CONCERNS.map((example) => {
+						const active = concern.trim() === example.text;
+						return (
+							<button
+								key={example.text}
+								type="button"
+								onClick={() => handleSelectExample(example.text)}
+								aria-pressed={active}
+								className={`group flex items-center gap-3 rounded-[16px] border bg-white pl-5 pr-4 py-4 text-left transition-colors cursor-pointer ${
+									active
+										? "border-[#16A34A] bg-[#F0FDF4]"
+										: "border-[#E5E7EB] hover:border-[#D1D5DB]"
+								}`}
+							>
+								<span className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
+									<span className="px-2 py-0.5 rounded-[6px] bg-[#DCFCE7] text-[11px] font-medium text-[#16A34A]">
+										{example.tag}
+									</span>
+									<span className="text-[14px] font-medium leading-[1.45] text-[#111827]">
+										{example.text}
+									</span>
+								</span>
+								<ArrowRight
+									size={16}
+									className="shrink-0 text-[#9CA3AF] group-hover:text-[#16A34A] transition-colors"
+								/>
+							</button>
+						);
+					})}
+				</div>
+			</section>
 
-			<p className="text-[12px] text-[#6B7280] leading-relaxed">
-				AI가 생성한 추천 이유입니다. 제휴 링크를 통해 구매 시 북콕이 수수료를
-				받을 수 있어요.
-			</p>
+			{/* 추천 과정 */}
+			<ol className="mt-9 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+				{PROCESS_STEPS.map((step, i) => (
+					<li key={step} className="flex items-center gap-2">
+						{i > 0 && (
+							<ChevronRight
+								size={16}
+								aria-hidden
+								className="text-[#D1D5DB] mr-2"
+							/>
+						)}
+						<span className="px-[7px] py-0.5 rounded-[6px] bg-[#111827] text-[11px] font-bold text-white">
+							#{i + 1}
+						</span>
+						<span className="text-[13px] font-medium text-[#374151]">
+							{step}
+						</span>
+					</li>
+				))}
+			</ol>
 		</form>
 	);
 }

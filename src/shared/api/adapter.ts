@@ -6,17 +6,27 @@ import type {
 	ClickEventPayload,
 	FeedbackRequest,
 	LibraryAvailabilityResponse,
-	PageRange,
+	ProfileSubmitRequest,
 	RecommendationRequest,
 	RecommendationResponse,
 	RecommendedBookItem,
-	RelaxSuggestion,
 } from "./types";
 
 /* ───────────────────────── Request ───────────────────────── */
 
+export interface ApiRecommendationRequest {
+	concern: string;
+}
+
+// pending bookok-api: POST /recommendations takes `concern` only (ageGroup/kdc/pageRange dropped).
+export function toApiRecommendationRequest(
+	req: RecommendationRequest,
+): ApiRecommendationRequest {
+	return { concern: req.concern.trim() };
+}
+
 /**
- * FE age option → Data4Library age code.
+ * FE age option → Data4Library age code (kept for the profile body).
  * 어린이=초등(8, 유아 제외), 청소년=14, 60대 이상=60.
  */
 const AGE_CODE: Record<AgeGroup, string> = {
@@ -29,58 +39,20 @@ const AGE_CODE: Record<AgeGroup, string> = {
 	"60s_plus": "60",
 };
 
-/** FE category id → KDC main class (0~9). Several categories share one class. */
-const CATEGORY_KDC: Record<string, string> = {
-	novel: "8",
-	essay: "8",
-	humanities: "1",
-	history: "9",
-	society: "3",
-	economy: "3",
-	self_dev: "1",
-	psychology: "1",
-	science: "4",
-	it: "5",
-	art: "6",
-	health: "5",
-};
-
-const MAX_KDC = 3;
-
-export interface ApiRecommendationRequest {
+export interface ApiProfileBody {
+	gender: ProfileSubmitRequest["gender"];
 	ageGroup: string;
-	kdc: string[];
-	pageRange: RecommendationRequest["pageRange"];
-	concern: string;
+	email?: string;
 }
 
-export function toApiRecommendationRequest(
-	req: RecommendationRequest,
-): ApiRecommendationRequest {
-	// BE rejects duplicate KDC codes, so de-duplicate while keeping the user's order.
-	const kdc = Array.from(
-		new Set(
-			req.categories
-				.map((id) => CATEGORY_KDC[id])
-				.filter((c): c is string => Boolean(c)),
-		),
-	).slice(0, MAX_KDC);
-
+// pending bookok-api: POST /recommendations/{requestId}/profile (path not final).
+export function toApiProfileBody(req: ProfileSubmitRequest): ApiProfileBody {
+	const email = req.email?.trim();
 	return {
+		gender: req.gender,
 		ageGroup: AGE_CODE[req.ageGroup],
-		kdc,
-		pageRange: req.pageRange,
-		concern: req.concern.trim(),
-		// `region` is intentionally not sent: BE only needs it for /libraries.
+		...(email ? { email } : {}),
 	};
-}
-
-/** BE field names → FE form field names (used for inline server-side errors). */
-const FIELD_ALIAS: Record<string, string> = { kdc: "categories" };
-
-export function toFormField(apiField?: string | null): string | undefined {
-	if (!apiField) return undefined;
-	return FIELD_ALIAS[apiField] ?? apiField;
 }
 
 /* ───────────────────────── Response ───────────────────────── */
@@ -96,37 +68,10 @@ interface ApiRecommendItem {
 	buyUrl: string;
 }
 
-interface ApiRelaxSuggestion {
-	field: string;
-	value: string;
-	extraCount: number;
-}
-
 export interface ApiRecommendResponse {
 	requestId: string;
 	concernApplied: boolean;
 	items: ApiRecommendItem[];
-	relaxSuggestions?: ApiRelaxSuggestion[];
-}
-
-const PAGE_RANGE_LABEL: Record<PageRange, string> = {
-	"0-200": "200쪽 이하",
-	"201-350": "200~350쪽",
-	"351+": "350쪽 이상",
-	any: "분량 상관없이",
-};
-
-// shortcut: only `pageRange` suggestions are mapped; BE does not emit any yet (always []).
-// Add other fields here once bookok-api documents them.
-function fromApiRelaxSuggestion(s: ApiRelaxSuggestion): RelaxSuggestion | null {
-	if (s.field === "pageRange" && Object.hasOwn(PAGE_RANGE_LABEL, s.value)) {
-		const value = s.value as PageRange;
-		return {
-			label: `${PAGE_RANGE_LABEL[value]} 보기 (+${s.extraCount}권)`,
-			patch: { pageRange: value },
-		};
-	}
-	return null;
 }
 
 export function fromApiRecommendationResponse(
@@ -150,9 +95,6 @@ export function fromApiRecommendationResponse(
 		requestId: res.requestId,
 		concernApplied: res.concernApplied,
 		recommendations,
-		relaxSuggestions: (res.relaxSuggestions ?? [])
-			.map(fromApiRelaxSuggestion)
-			.filter((s): s is RelaxSuggestion => s !== null),
 	};
 }
 

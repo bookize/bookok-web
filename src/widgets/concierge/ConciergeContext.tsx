@@ -1,13 +1,15 @@
 "use client";
 
-import { fetchRecommendations } from "@shared/api/recommendClient";
+import {
+	fetchRecommendations,
+	submitRecommendationProfile,
+} from "@shared/api/recommendClient";
 import type {
 	ConciergeApiError,
 	FeedbackValue,
-	RecommendationRequest,
+	RecommendationProfile,
 	RecommendationResponse,
 	RegionSelection,
-	RelaxSuggestion,
 } from "@shared/api/types";
 import {
 	createContext,
@@ -18,22 +20,10 @@ import {
 	useState,
 } from "react";
 
-export interface ConciergeFormState {
-	ageGroup: RecommendationRequest["ageGroup"];
-	pageRange: RecommendationRequest["pageRange"];
-	categories: string[];
-	concern: string;
-}
-
-const DEFAULT_FORM_STATE: ConciergeFormState = {
-	ageGroup: "30s",
-	pageRange: "201-350",
-	categories: [],
-	concern: "",
-};
-
 interface ConciergeContextValue {
-	formState: ConciergeFormState;
+	concern: string;
+	/** Gender/age entered once per tab session; null keeps results blurred. */
+	profile: RecommendationProfile | null;
 	regionSelection: RegionSelection | null;
 	lastResponse: RecommendationResponse | null;
 	isSubmitting: boolean;
@@ -46,21 +36,23 @@ interface ConciergeContextValue {
 		feedback: FeedbackValue,
 	) => void;
 	submitRecommendation: (
-		request: RecommendationRequest,
-		region?: RegionSelection | null,
+		concern: string,
 	) => Promise<RecommendationResponse | null>;
 	retryLastRecommendation: () => Promise<RecommendationResponse | null>;
-	applyRelaxSuggestion: (
-		suggestion: RelaxSuggestion,
-	) => Promise<RecommendationResponse | null>;
+	/** Sends the profile for `requestId`, then unlocks results even if sending fails. */
+	submitProfile: (
+		requestId: string,
+		profile: RecommendationProfile,
+		email?: string,
+	) => Promise<{ sent: boolean }>;
 }
 
 const ConciergeContext = createContext<ConciergeContextValue | null>(null);
 
 export function ConciergeProvider({ children }: { children: ReactNode }) {
 	// Memory-only state per Notion 12/01 privacy policy (never persisted to localStorage/cookies)
-	const [formState, setFormState] =
-		useState<ConciergeFormState>(DEFAULT_FORM_STATE);
+	const [concern, setConcern] = useState("");
+	const [profile, setProfile] = useState<RecommendationProfile | null>(null);
 	const [regionSelection, setRegionSelection] =
 		useState<RegionSelection | null>(null);
 	const [lastResponse, setLastResponse] =
@@ -71,69 +63,54 @@ export function ConciergeProvider({ children }: { children: ReactNode }) {
 		{},
 	);
 
-	const submitRecommendation = useCallback(
-		async (request: RecommendationRequest, region?: RegionSelection | null) => {
-			setFormState({
-				ageGroup: request.ageGroup,
-				pageRange: request.pageRange,
-				categories: request.categories,
-				concern: request.concern,
-			});
-			if (region !== undefined) {
-				setRegionSelection(region);
-			}
-			setIsSubmitting(true);
-			setApiError(null);
+	const submitRecommendation = useCallback(async (nextConcern: string) => {
+		setConcern(nextConcern);
+		setIsSubmitting(true);
+		setApiError(null);
 
-			try {
-				const res = await fetchRecommendations(request);
-				setLastResponse(res);
-				return res;
-			} catch (err) {
-				setApiError(err as ConciergeApiError);
-				return null;
-			} finally {
-				setIsSubmitting(false);
-			}
-		},
-		[],
+		try {
+			const res = await fetchRecommendations({ concern: nextConcern });
+			setLastResponse(res);
+			return res;
+		} catch (err) {
+			setApiError(err as ConciergeApiError);
+			return null;
+		} finally {
+			setIsSubmitting(false);
+		}
+	}, []);
+
+	const retryLastRecommendation = useCallback(
+		() =>
+			submitRecommendation(
+				concern.trim().length >= 10
+					? concern
+					: "일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요",
+			),
+		[concern, submitRecommendation],
 	);
 
-	const retryLastRecommendation = useCallback(async () => {
-		const req: RecommendationRequest = {
-			ageGroup: formState.ageGroup,
-			pageRange: formState.pageRange,
-			categories:
-				formState.categories.length > 0 ? formState.categories : ["humanities"],
-			concern:
-				formState.concern.trim().length >= 10
-					? formState.concern
-					: "일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요",
-			...(regionSelection ? { region: regionSelection.subRegionCode } : {}),
-		};
-		return submitRecommendation(req, regionSelection);
-	}, [formState, regionSelection, submitRecommendation]);
-
-	const applyRelaxSuggestion = useCallback(
-		async (suggestion: RelaxSuggestion) => {
-			const nextRequest: RecommendationRequest = {
-				ageGroup: suggestion.patch.ageGroup ?? formState.ageGroup,
-				pageRange: suggestion.patch.pageRange ?? formState.pageRange,
-				categories:
-					suggestion.patch.categories ??
-					(formState.categories.length > 0
-						? formState.categories
-						: ["humanities"]),
-				concern:
-					suggestion.patch.concern ??
-					(formState.concern.trim().length >= 10
-						? formState.concern
-						: "일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요"),
-				...(regionSelection ? { region: regionSelection.subRegionCode } : {}),
-			};
-			return submitRecommendation(nextRequest, regionSelection);
+	const submitProfile = useCallback(
+		async (
+			requestId: string,
+			nextProfile: RecommendationProfile,
+			email?: string,
+		) => {
+			let sent = true;
+			try {
+				await submitRecommendationProfile({
+					requestId,
+					...nextProfile,
+					email,
+				});
+			} catch {
+				// Collection failure must not lock the user out of their results.
+				sent = false;
+			}
+			setProfile(nextProfile);
+			return { sent };
 		},
-		[formState, regionSelection, submitRecommendation],
+		[],
 	);
 
 	const setFeedbackLocked = useCallback(
@@ -148,7 +125,8 @@ export function ConciergeProvider({ children }: { children: ReactNode }) {
 
 	const value = useMemo<ConciergeContextValue>(
 		() => ({
-			formState,
+			concern,
+			profile,
 			regionSelection,
 			lastResponse,
 			isSubmitting,
@@ -158,10 +136,11 @@ export function ConciergeProvider({ children }: { children: ReactNode }) {
 			setFeedbackLocked,
 			submitRecommendation,
 			retryLastRecommendation,
-			applyRelaxSuggestion,
+			submitProfile,
 		}),
 		[
-			formState,
+			concern,
+			profile,
 			regionSelection,
 			lastResponse,
 			isSubmitting,
@@ -170,7 +149,7 @@ export function ConciergeProvider({ children }: { children: ReactNode }) {
 			setFeedbackLocked,
 			submitRecommendation,
 			retryLastRecommendation,
-			applyRelaxSuggestion,
+			submitProfile,
 		],
 	);
 
