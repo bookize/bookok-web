@@ -25,6 +25,10 @@ const nextConfig: NextConfig = {
 						{ source: "/api/feedback/", destination: `${target}/api/feedback` },
 						{ source: "/api/clicks/", destination: `${target}/api/clicks` },
 						{
+							source: "/api/recommendations/:id/profile/",
+							destination: `${target}/api/recommendations/:id/profile`,
+						},
+						{
 							source: "/api/books/:isbn/libraries/",
 							destination: `${target}/api/books/:isbn/libraries`,
 						},

@@ -215,16 +215,6 @@ export function getMockScenarioResponse(
 			requestId: "mock_empty",
 			concernApplied: true,
 			recommendations: [],
-			relaxSuggestions: [
-				{
-					label: "원하는 분량을 '상관없음'으로 넓혀보기",
-					patch: { pageRange: "any" },
-				},
-				{
-					label: "선호 카테고리를 '자기계발 · 인문'으로 넓혀보기",
-					patch: { categories: ["self_dev", "humanities"] },
-				},
-			],
 		};
 	}
 
@@ -232,26 +222,17 @@ export function getMockScenarioResponse(
 		const templateBooks = cloneBooks(WORK_PRESET).map((book) => ({
 			...book,
 			reasonType: "template" as const,
-			reason: `도서 소개 요약: 선택하신 연령대와 분야의 최근 인기 대출 도서를 안내해 드려요.`,
+			reason: "도서 소개 요약: 최근 인기 대출 도서를 안내해 드려요.",
 		}));
 
 		return {
 			requestId: "mock_degraded",
 			concernApplied: false,
 			recommendations: templateBooks,
-			relaxSuggestions: [{ label: "고민 반영 다시 시도하기", patch: {} }],
 		};
 	}
 
-	return getMockRecommendations(
-		{
-			ageGroup: "30s",
-			pageRange: "201-350",
-			categories: ["humanities", "self_dev"],
-			concern,
-		},
-		"mock_ready",
-	);
+	return getMockRecommendations({ concern }, "mock_ready");
 }
 
 const GANGNAM_MOCK_LIBRARIES: Omit<LibraryItem, "hasBook" | "loanAvailable">[] =

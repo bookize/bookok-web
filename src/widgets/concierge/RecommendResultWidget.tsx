@@ -3,13 +3,9 @@
 import FeedbackButtons from "@features/engagement/FeedbackButtons";
 import { trackOutboundClick } from "@features/engagement/trackClick";
 import NearbyLibraryMapModal from "@features/libraries/NearbyLibraryMapModal";
-import {
-	getAgeGroupLabel,
-	getCategoryLabel,
-	getPageRangeChipLabel,
-} from "@features/recommend-form/constants";
+import ProfileGateModal from "@features/profile-gate/ProfileGateModal";
+import { CONCERN_MIN_LENGTH } from "@features/recommend-form/constants";
 import BookRecommendationCard from "@features/results/BookRecommendationCard";
-import RelaxSuggestionsBar from "@features/results/RelaxSuggestionsBar";
 import {
 	ConcernNotAppliedBanner,
 	EmptyResultView,
@@ -21,8 +17,8 @@ import { getMockScenarioResponse } from "@shared/api/mock";
 import { isConciergeMockMode } from "@shared/api/recommendClient";
 import {
 	ConciergeApiError,
+	type RecommendationProfile,
 	type RecommendedBookItem,
-	type RelaxSuggestion,
 } from "@shared/api/types";
 import { trackEvent } from "@shared/lib/analytics";
 import {
@@ -41,6 +37,7 @@ import { useConcierge } from "./ConciergeContext";
 type PreviewMode =
 	| "auto"
 	| "loading"
+	| "gated"
 	| "ready"
 	| "degraded"
 	| "empty"
@@ -50,6 +47,7 @@ type PreviewMode =
 
 const PREVIEW_BUTTONS: Array<{ id: PreviewMode; label: string }> = [
 	{ id: "auto", label: "실제 상태" },
+	{ id: "gated", label: "정보입력 블러" },
 	{ id: "ready", label: "완료 Top 3" },
 	{ id: "loading", label: "로딩" },
 	{ id: "degraded", label: "고민미반영" },
@@ -76,7 +74,8 @@ export default function RecommendResultWidget() {
 	const activeIsbn = searchParams?.get("isbn") || null;
 
 	const {
-		formState,
+		concern,
+		profile,
 		regionSelection,
 		lastResponse,
 		isSubmitting,
@@ -85,8 +84,9 @@ export default function RecommendResultWidget() {
 		setRegionSelection,
 		setFeedbackLocked,
 		retryLastRecommendation,
-		applyRelaxSuggestion,
+		submitProfile,
 	} = useConcierge();
+	const [isProfileSubmitting, setIsProfileSubmitting] = useState(false);
 
 	const mockMode = isConciergeMockMode();
 
@@ -118,18 +118,22 @@ export default function RecommendResultWidget() {
 			};
 		}
 		if (
+			activePreview === "gated" ||
 			activePreview === "ready" ||
 			activePreview === "degraded" ||
 			activePreview === "empty" ||
 			activePreview === "shared"
 		) {
-			const scenario = activePreview === "shared" ? "ready" : activePreview;
+			const scenario =
+				activePreview === "shared" || activePreview === "gated"
+					? "ready"
+					: activePreview;
 			return {
 				loading: false,
 				error: null,
 				response: getMockScenarioResponse(
 					scenario,
-					formState.concern || "일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요",
+					concern || "일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요",
 				),
 			};
 		}
@@ -152,36 +156,34 @@ export default function RecommendResultWidget() {
 				error: null,
 				response: getMockScenarioResponse(
 					"ready",
-					formState.concern || "일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요",
+					concern || "일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요",
 				),
 			};
 		}
 
 		return { loading: false, error: null, response: null };
-	}, [
-		activePreview,
-		isSubmitting,
-		apiError,
-		lastResponse,
-		mockMode,
-		formState.concern,
-	]);
+	}, [activePreview, isSubmitting, apiError, lastResponse, mockMode, concern]);
 
 	const effectiveConcern =
-		formState.concern || "일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요";
-	const effectiveCategories =
-		formState.categories.length > 0
-			? formState.categories
-			: ["humanities", "self_dev"];
+		concern || "일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요";
+
+	const response = effectiveState.response;
+	const hasBooks = Boolean(response && response.recommendations.length > 0);
+	// Results stay blurred until gender/age are entered once this tab session.
+	// Shared-link visitors are never gated.
+	const isGated =
+		hasBooks &&
+		!isSharedView &&
+		(activePreview === "gated" || (activePreview === "auto" && !profile));
 
 	const selectedBookForMap: RecommendedBookItem | null = useMemo(() => {
-		if (!activeIsbn || !effectiveState.response) return null;
+		if (!activeIsbn || !effectiveState.response || isGated) return null;
 		return (
 			effectiveState.response.recommendations.find(
 				(b) => b.isbn === activeIsbn,
 			) || null
 		);
-	}, [activeIsbn, effectiveState.response]);
+	}, [activeIsbn, effectiveState.response, isGated]);
 
 	const handleOpenMap = (book: RecommendedBookItem) => {
 		trackEvent("concierge_library_map_open", { book_id: book.isbn });
@@ -206,18 +208,38 @@ export default function RecommendResultWidget() {
 	};
 
 	const handleRetry = () => {
+		if (concern.trim().length < CONCERN_MIN_LENGTH) {
+			// Nothing valid to retry with (e.g. state lost on reload): ask again.
+			handleEditForm();
+			return;
+		}
 		if (activePreview !== "auto") {
 			setLocalPreview("auto");
 		}
 		void retryLastRecommendation();
 	};
 
-	const handleApplyRelax = (suggestion: RelaxSuggestion) => {
-		trackEvent("concierge_relax_apply", { source: "result_bar" });
-		if (activePreview !== "auto") {
-			setLocalPreview("auto");
+	const handleSubmitProfile = async (
+		nextProfile: RecommendationProfile,
+		email?: string,
+	) => {
+		if (!response) return;
+		setIsProfileSubmitting(true);
+		const { sent } = await submitProfile(
+			response.requestId,
+			nextProfile,
+			email,
+		);
+		setIsProfileSubmitting(false);
+		trackEvent("concierge_profile_submit", {
+			gender: nextProfile.gender,
+			age_group: nextProfile.ageGroup,
+			has_email: Boolean(email),
+			sent,
+		});
+		if (activePreview === "gated") {
+			handleSelectPreview("auto");
 		}
-		void applyRelaxSuggestion(suggestion);
 	};
 
 	const handleSelectPreview = (mode: PreviewMode) => {
@@ -232,8 +254,6 @@ export default function RecommendResultWidget() {
 		}
 	};
 
-	const response = effectiveState.response;
-	const hasBooks = Boolean(response && response.recommendations.length > 0);
 	const lastTrackedResultRef = useRef<string | null>(null);
 
 	useEffect(() => {
@@ -308,7 +328,7 @@ export default function RecommendResultWidget() {
 					{/* Desktop Header Actions */}
 					{!isSharedView && (
 						<div className="hidden lg:flex items-center gap-2.5">
-							{hasBooks && (
+							{hasBooks && !isGated && (
 								<button
 									type="button"
 									onClick={() => setShareOpen(true)}
@@ -338,30 +358,6 @@ export default function RecommendResultWidget() {
 							“{effectiveConcern}”
 						</p>
 
-						{!isSharedView && (
-							<div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-								<span className="px-2.5 py-1 rounded-full bg-[#F9FAFB] border border-[#E5E7EB] text-[12px] font-medium text-[#374151]">
-									{getAgeGroupLabel(formState.ageGroup)}
-								</span>
-								<span className="px-2.5 py-1 rounded-full bg-[#F9FAFB] border border-[#E5E7EB] text-[12px] font-medium text-[#374151]">
-									{getPageRangeChipLabel(formState.pageRange)}
-								</span>
-								{effectiveCategories.map((catId) => (
-									<span
-										key={catId}
-										className="px-2.5 py-1 rounded-full bg-[#ECFDF5] border border-[#16A34A]/30 text-[12px] font-semibold text-[#15803D]"
-									>
-										{getCategoryLabel(catId)}
-									</span>
-								))}
-								{regionSelection && (
-									<span className="px-2.5 py-1 rounded-full bg-[#F9FAFB] border border-[#E5E7EB] text-[12px] font-medium text-[#374151]">
-										{regionSelection.label}
-									</span>
-								)}
-							</div>
-						)}
-
 						{/* Mobile Condition Edit Button inside summary card (matches M-2) */}
 						{!isSharedView && (
 							<button
@@ -385,17 +381,8 @@ export default function RecommendResultWidget() {
 						onRetry={handleRetry}
 						onEditForm={handleEditForm}
 					/>
-				) : !response ? (
-					<EmptyResultView
-						onApplyRelax={handleApplyRelax}
-						onEditForm={handleEditForm}
-					/>
-				) : response.recommendations.length === 0 ? (
-					<EmptyResultView
-						relaxSuggestions={response.relaxSuggestions}
-						onApplyRelax={handleApplyRelax}
-						onEditForm={handleEditForm}
-					/>
+				) : !response || response.recommendations.length === 0 ? (
+					<EmptyResultView onEditForm={handleEditForm} />
 				) : (
 					<div className="space-y-5">
 						{!response.concernApplied && (
@@ -405,51 +392,64 @@ export default function RecommendResultWidget() {
 							/>
 						)}
 
-						{response.relaxSuggestions &&
-							response.relaxSuggestions.length > 0 && (
-								<RelaxSuggestionsBar
-									suggestions={response.relaxSuggestions}
-									disabled={isSubmitting}
-									onApply={handleApplyRelax}
-								/>
-							)}
-
-						{/* Top 3 Grid (PC 3-col / Mobile stacked) */}
-						<div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6 items-stretch">
-							{response.recommendations.map((book) => {
-								const feedbackKey = `${response.requestId}:${book.isbn}`;
-								return (
-									<BookRecommendationCard
-										key={book.isbn}
-										book={book}
-										onOpenLibraryMap={handleOpenMap}
-										onOutboundClick={(target) => {
-											trackEvent("concierge_outbound_click", {
-												target,
-												book_id: book.isbn,
-												source: "card",
-											});
-											trackOutboundClick({
-												requestId: response.requestId,
-												isbn: book.isbn,
-												target,
-											});
-										}}
-										feedbackSlot={
-											!isSharedView ? (
-												<FeedbackButtons
-													requestId={response.requestId}
-													isbn={book.isbn}
-													lockedFeedback={feedbackMap[feedbackKey]}
-													onFeedbackLocked={(fb) =>
-														setFeedbackLocked(response.requestId, book.isbn, fb)
-													}
-												/>
-											) : undefined
-										}
+						{/* Top 3 Grid (PC 3-col / Mobile stacked), blurred behind the profile gate.
+						    The cards and the gate share one grid cell, so the cell grows to fit
+						    whichever is taller and the gate never spills over the footer. */}
+						<div className="grid">
+							<div
+								className={`col-start-1 row-start-1 grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6 items-stretch transition-[filter] duration-300 ${
+									isGated ? "blur-[10px] pointer-events-none select-none" : ""
+								}`}
+								inert={isGated}
+								aria-hidden={isGated || undefined}
+							>
+								{response.recommendations.map((book) => {
+									const feedbackKey = `${response.requestId}:${book.isbn}`;
+									return (
+										<BookRecommendationCard
+											key={book.isbn}
+											book={book}
+											onOpenLibraryMap={handleOpenMap}
+											onOutboundClick={(target) => {
+												trackEvent("concierge_outbound_click", {
+													target,
+													book_id: book.isbn,
+													source: "card",
+												});
+												trackOutboundClick({
+													requestId: response.requestId,
+													isbn: book.isbn,
+													target,
+												});
+											}}
+											feedbackSlot={
+												!isSharedView ? (
+													<FeedbackButtons
+														requestId={response.requestId}
+														isbn={book.isbn}
+														lockedFeedback={feedbackMap[feedbackKey]}
+														onFeedbackLocked={(fb) =>
+															setFeedbackLocked(
+																response.requestId,
+																book.isbn,
+																fb,
+															)
+														}
+													/>
+												) : undefined
+											}
+										/>
+									);
+								})}
+							</div>
+							{isGated && (
+								<div className="relative z-10 col-start-1 row-start-1 flex items-start justify-center px-1 pt-6 sm:pt-[60px] pb-6 bg-[#FDFDFD]/30">
+									<ProfileGateModal
+										isSubmitting={isProfileSubmitting}
+										onSubmit={handleSubmitProfile}
 									/>
-								);
-							})}
+								</div>
+							)}
 						</div>
 					</div>
 				)}
@@ -468,7 +468,7 @@ export default function RecommendResultWidget() {
 				</footer>
 
 				{/* Mobile Bottom Share & Retry Actions (matches M-2) */}
-				{!isSharedView && hasBooks && (
+				{!isSharedView && hasBooks && !isGated && (
 					<div className="lg:hidden space-y-2.5 pt-2">
 						<button
 							type="button"

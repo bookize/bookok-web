@@ -9,7 +9,7 @@ export type AgeGroup =
 	| "50s"
 	| "60s_plus";
 
-export type PageRange = "0-200" | "201-350" | "351+" | "any";
+export type Gender = "female" | "male" | "none";
 
 export type FeedbackValue = "like" | "already_read" | "dislike";
 
@@ -21,16 +21,18 @@ export interface RegionSelection {
 }
 
 export interface RecommendationRequest {
-	ageGroup: AgeGroup;
-	categories: string[]; // 1~3 category IDs (Figma 12 categories)
-	pageRange: PageRange;
 	concern: string; // 10~500 characters
-	region?: string; // optional 5-digit dtl_region code (never persisted)
 }
 
-export interface RelaxSuggestion {
-	label: string;
-	patch: Partial<RecommendationRequest>;
+/** Collected after results are ready; unlocks the blurred result cards. */
+export interface RecommendationProfile {
+	gender: Gender;
+	ageGroup: AgeGroup;
+}
+
+export interface ProfileSubmitRequest extends RecommendationProfile {
+	requestId: string;
+	email?: string; // optional, marketing (app launch) notices only
 }
 
 export interface RecommendedBookItem {
@@ -49,7 +51,6 @@ export interface RecommendationResponse {
 	requestId: string;
 	concernApplied: boolean;
 	recommendations: RecommendedBookItem[];
-	relaxSuggestions?: RelaxSuggestion[];
 }
 
 export interface LibraryItem {

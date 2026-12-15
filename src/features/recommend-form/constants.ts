@@ -1,6 +1,6 @@
-// Figma P-1 / M-1 Aligned Constants for Adult Book Recommendation Form
+// Figma P-1 (concern input) / P-2 (profile gate) constants
 
-import type { AgeGroup, FeedbackValue, PageRange } from "@shared/api/types";
+import type { AgeGroup, FeedbackValue, Gender } from "@shared/api/types";
 
 export interface AgeGroupOption {
 	value: AgeGroup;
@@ -17,38 +17,15 @@ export const AGE_GROUPS: AgeGroupOption[] = [
 	{ value: "60s_plus", label: "60대 이상" },
 ];
 
-export interface PageRangeOption {
-	value: PageRange;
-	label: string;
-	chipLabel: string;
-}
-
-export const PAGE_RANGES: PageRangeOption[] = [
-	{ value: "0-200", label: "가볍게 200쪽 이하", chipLabel: "200쪽 이하" },
-	{ value: "201-350", label: "적당한 200~350쪽", chipLabel: "200~350쪽" },
-	{ value: "351+", label: "깊이 있는 350쪽 이상", chipLabel: "350쪽 이상" },
-	{ value: "any", label: "상관없음", chipLabel: "분량 무관" },
-];
-
-export interface CategoryOption {
-	id: string;
+export interface GenderOption {
+	value: Gender;
 	label: string;
 }
 
-// category id → KDC mapping lives in @shared/api/adapter (CATEGORY_KDC).
-export const CATEGORIES: CategoryOption[] = [
-	{ id: "novel", label: "소설" },
-	{ id: "essay", label: "시·에세이" },
-	{ id: "humanities", label: "인문" },
-	{ id: "history", label: "역사·문화" },
-	{ id: "society", label: "사회·정치" },
-	{ id: "economy", label: "경제·경영" },
-	{ id: "self_dev", label: "자기계발" },
-	{ id: "psychology", label: "심리" },
-	{ id: "science", label: "과학" },
-	{ id: "it", label: "IT·컴퓨터" },
-	{ id: "art", label: "예술·취미" },
-	{ id: "health", label: "건강·육아" },
+export const GENDERS: GenderOption[] = [
+	{ value: "female", label: "여성" },
+	{ value: "male", label: "남성" },
+	{ value: "none", label: "선택 안 함" },
 ];
 
 export const EXAMPLE_CONCERNS: string[] = [
@@ -58,7 +35,6 @@ export const EXAMPLE_CONCERNS: string[] = [
 	"아이와 함께 읽을 만한 책을 찾고 있어요",
 ];
 
-export const MAX_CATEGORY_COUNT = 3;
 export const CONCERN_MIN_LENGTH = 10;
 export const CONCERN_MAX_LENGTH = 500;
 
@@ -75,15 +51,3 @@ export const DISLIKE_REASON_CHIPS: string[] = [
 	"분량 안 맞음",
 	"이미 아는 내용",
 ];
-
-export function getAgeGroupLabel(value: AgeGroup): string {
-	return AGE_GROUPS.find((a) => a.value === value)?.label || "30대";
-}
-
-export function getPageRangeChipLabel(value: PageRange): string {
-	return PAGE_RANGES.find((p) => p.value === value)?.chipLabel || "200~350쪽";
-}
-
-export function getCategoryLabel(id: string): string {
-	return CATEGORIES.find((c) => c.id === id)?.label || id;
-}
