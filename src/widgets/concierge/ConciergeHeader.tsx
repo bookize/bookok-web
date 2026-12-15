@@ -38,9 +38,15 @@ export default function ConciergeHeader() {
 
 				{/* Right: Simple Adult Beta Actions */}
 				<div className="flex items-center gap-2 sm:gap-3">
+					<Link
+						href="/kids/"
+						className="min-h-[36px] px-3 py-1.5 rounded-full border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] text-[12px] font-bold text-[#2E5A44] inline-flex items-center gap-1 no-underline transition-colors"
+					>
+						<span>북콕 키즈</span>
+					</Link>
 					{isResultPage && (
 						<Link
-							href="/recommend"
+							href="/recommend/"
 							className="min-h-[36px] px-3 py-1.5 rounded-full border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] text-[12px] font-bold text-[#1A1A1A] inline-flex items-center gap-1 no-underline transition-colors"
 						>
 							<RotateCcw size={13} className="text-[#2E5A44]" />
