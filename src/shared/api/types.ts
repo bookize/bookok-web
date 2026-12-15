@@ -97,21 +97,27 @@ export type ApiErrorCode =
 	| "timeout"
 	| "network";
 
+/** 429 본문의 `reason`(bookok-api 추천 호출 제한) */
+export type RateLimitReason = "minute" | "daily" | "global";
+
 export class ConciergeApiError extends Error {
 	status: number;
 	code: ApiErrorCode;
 	field?: string;
+	reason?: RateLimitReason;
 
 	constructor(
 		status: number,
 		code: ApiErrorCode,
 		message: string,
 		field?: string,
+		reason?: RateLimitReason,
 	) {
 		super(message);
 		this.status = status;
 		this.code = code;
 		this.field = field;
+		this.reason = reason;
 		this.name = "ConciergeApiError";
 	}
 }

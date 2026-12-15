@@ -149,6 +149,13 @@ export function ErrorResultView({
 	onEditForm: () => void;
 }) {
 	const isRateLimited = error.code === "rate_limited" || error.status === 429;
+	// 하루 한도(사용자·서비스 전체)는 같은 날 다시 시도해도 막히므로 재시도 버튼을 숨긴다.
+	const isDailyLimit = error.reason === "daily" || error.reason === "global";
+	const title = isDailyLimit
+		? "오늘 추천을 더 받을 수 없어요"
+		: isRateLimited
+			? "요청이 많아 잠시 쉬고 있어요"
+			: "추천을 불러오는 중 문제가 발생했어요";
 
 	return (
 		<div className="bg-white rounded-[28px] lg:rounded-[32px] border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6 sm:p-10 text-center space-y-5">
@@ -164,9 +171,7 @@ export function ErrorResultView({
 
 			<div className="space-y-1.5 max-w-md mx-auto">
 				<h3 className="text-[18px] font-bold text-[#1A1A1A] tracking-[-0.02em]">
-					{isRateLimited
-						? "요청이 많아 잠시 쉬고 있어요"
-						: "추천을 불러오는 중 문제가 발생했어요"}
+					{title}
 				</h3>
 				<p className="text-[13px] text-[#6B7280] leading-relaxed">
 					{error.message}
@@ -174,14 +179,16 @@ export function ErrorResultView({
 			</div>
 
 			<div className="flex flex-col sm:flex-row justify-center gap-2.5 pt-1">
-				<button
-					type="button"
-					onClick={onRetry}
-					className="min-h-[46px] px-6 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white text-[14px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95"
-				>
-					<RefreshCw size={15} />
-					<span>같은 조건으로 다시 시도</span>
-				</button>
+				{!isDailyLimit && (
+					<button
+						type="button"
+						onClick={onRetry}
+						className="min-h-[46px] px-6 rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white text-[14px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-95"
+					>
+						<RefreshCw size={15} />
+						<span>같은 조건으로 다시 시도</span>
+					</button>
+				)}
 				<button
 					type="button"
 					onClick={onEditForm}

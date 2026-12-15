@@ -14,7 +14,9 @@ npm run dev            # http://localhost:3000 → /recommend
 ```
 
 - `NEXT_PUBLIC_API_MOCK`이 `false`가 아니면 가짜 데이터(`src/shared/api/mock.ts`)로 동작하고, 결과 화면 오른쪽 아래에 상태 미리보기 패널이 뜬다.
-- `false`로 두면 `/api/*`를 `API_PROXY_TARGET`(bookok-api)으로 넘긴다(`next.config.ts`).
+- `false`로 두면 브라우저가 `NEXT_PUBLIC_API_BASE_URL`(bookok-api)의 `/api/v1/*`를 직접 호출한다. Next.js 중계(rewrites)는 두지 않는다. 중계하면 모든 사용자가 Vercel IP로 보여 비로그인 호출 제한이 서비스 전체에 걸린다.
+- 추천 요청에는 브라우저마다 만든 익명 ID를 `X-Session-Id`로 보낸다(`src/shared/lib/session.ts`). 서버는 IP·세션마다 하루 10회, 1분 3회로 제한하고, 429의 `reason`(`minute`·`daily`·`global`)에 따라 안내 문구가 달라진다.
+- 로컬 bookok-api를 쓰면 그쪽 `.env`의 `CORS_ORIGINS`에 `http://localhost:3000`을 넣는다.
 
 ## 검사
 
