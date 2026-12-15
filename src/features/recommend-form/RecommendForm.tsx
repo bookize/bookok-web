@@ -130,12 +130,12 @@ export default function RecommendForm({
 				</div>
 				<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 					{EXAMPLE_CONCERNS.map((example) => {
-						const active = concern.trim() === example.text;
+						const active = concern.trim() === example;
 						return (
 							<button
-								key={example.text}
+								key={example}
 								type="button"
-								onClick={() => handleSelectExample(example.text)}
+								onClick={() => handleSelectExample(example)}
 								aria-pressed={active}
 								className={`group flex items-center gap-3 rounded-[16px] border bg-white pl-5 pr-4 py-4 text-left transition-colors cursor-pointer ${
 									active
@@ -143,13 +143,8 @@ export default function RecommendForm({
 										: "border-[#E5E7EB] hover:border-[#D1D5DB]"
 								}`}
 							>
-								<span className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
-									<span className="px-2 py-0.5 rounded-[6px] bg-[#DCFCE7] text-[11px] font-medium text-[#16A34A]">
-										{example.tag}
-									</span>
-									<span className="text-[14px] font-medium leading-[1.45] text-[#111827]">
-										{example.text}
-									</span>
+								<span className="flex-1 min-w-0 text-[14px] font-medium leading-[1.45] text-[#111827]">
+									{example}
 								</span>
 								<ArrowRight
 									size={16}

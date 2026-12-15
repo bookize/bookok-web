@@ -161,6 +161,7 @@ export default function ProfileGateModal({
 						type="email"
 						inputMode="email"
 						autoComplete="email"
+						maxLength={254}
 						value={email}
 						onChange={(e) => {
 							setEmail(e.target.value);
@@ -198,8 +199,8 @@ export default function ProfileGateModal({
 					<div className="h-px bg-[#F3F4F6]" />
 					<p className="text-[11px] leading-4 text-[#6B7280] text-center break-keep">
 						서비스 개선 및 통계 분석을 위해 입력하신 성별·연령대와 추천 도서
-						정보가 수집됩니다. 이메일은 선택 입력 시 앱 출시 안내 등 마케팅
-						목적으로만 활용됩니다.
+						정보가 수집됩니다. 이메일은 선택 입력 시 앱 출시 안내에만 쓰고,
+						안내를 보낸 뒤 파기합니다.
 					</p>
 				</div>
 			</form>

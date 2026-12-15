@@ -28,16 +28,11 @@ export const GENDERS: GenderOption[] = [
 	{ value: "none", label: "선택 안 함" },
 ];
 
-export interface ExampleConcern {
-	tag: string;
-	text: string;
-}
-
-export const EXAMPLE_CONCERNS: ExampleConcern[] = [
-	{ tag: "자기계발", text: "일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요" },
-	{ tag: "위로·에세이", text: "번아웃이 와서 아무 생각 없이 위로받고 싶어요" },
-	{ tag: "가볍게", text: "요즘 집중력이 떨어져서 가볍게 읽을 책이 필요해요" },
-	{ tag: "육아·가족", text: "아이와 함께 읽을 만한 책을 찾고 있어요" },
+export const EXAMPLE_CONCERNS: string[] = [
+	"일잘러가 되고 싶은데 뻔한 자기계발서는 싫어요",
+	"번아웃이 와서 아무 생각 없이 위로받고 싶어요",
+	"요즘 집중력이 떨어져서 가볍게 읽을 책이 필요해요",
+	"아이와 함께 읽을 만한 책을 찾고 있어요",
 ];
 
 export const CONCERN_MIN_LENGTH = 10;
