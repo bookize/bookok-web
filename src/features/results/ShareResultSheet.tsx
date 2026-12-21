@@ -81,7 +81,7 @@ export default function ShareResultSheet({
 		) {
 			try {
 				await navigator.share({
-					title: "Book,ok AI 북 컨시어지 추천 결과",
+					title: "Book,ok AI 독서 추천 결과",
 					text: `나를 위한 맞춤 추천 도서 Top ${books.length}을 확인해 보세요!`,
 					url,
 				});

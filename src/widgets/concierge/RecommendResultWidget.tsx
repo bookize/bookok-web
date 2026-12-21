@@ -300,7 +300,7 @@ export default function RecommendResultWidget() {
 					<div className="rounded-2xl border border-emerald-200 bg-[#ECFDF5]/80 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 						<div className="flex items-center gap-2 text-[13px] font-bold text-[#2E5A44]">
 							<Sparkles size={16} className="text-[#16A34A] shrink-0" />
-							<span>공유받은 AI 북 컨시어지 추천 결과입니다.</span>
+							<span>공유받은 AI 독서 추천 결과입니다.</span>
 						</div>
 						<Link
 							href="/recommend"
