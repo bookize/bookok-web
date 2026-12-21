@@ -1,6 +1,6 @@
 # bookok-web
 
-고민·연령·분량·분야를 받아 책 3권을 추천하는 Book,ok AI 북 컨시어지 웹(Figma P-1 추천 입력, P-2 추천 결과).
+고민·연령·분량·분야를 받아 책 3권을 추천하는 Book,ok AI 독서 추천 웹(Figma P-1 추천 입력, P-2 추천 결과).
 추천·피드백·클릭·소장 도서관 조회는 [bookok-api](https://github.com/bookize/bookok-api)가 맡고, 이 레포는 화면만 가진다.
 
 ## 시작하기

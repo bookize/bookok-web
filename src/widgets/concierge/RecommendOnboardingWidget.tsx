@@ -40,7 +40,7 @@ export default function RecommendOnboardingWidget() {
 
 			<div className="max-w-[880px] mx-auto px-4 sm:px-6 pt-10 sm:pt-[52px] pb-16 flex flex-col items-center">
 				<span className="px-2.5 py-1 rounded-full bg-[#DCFCE7] text-[#16A34A] text-[11px] font-bold">
-					AI 북 컨시어지 · Beta
+					AI 독서 추천 · Beta
 				</span>
 				<h1 className="mt-3.5 text-[28px] sm:text-[40px] font-bold leading-[1.3] text-[#111827] text-center tracking-[-0.02em]">
 					어떤 책이 필요하세요?

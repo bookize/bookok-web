@@ -52,7 +52,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-	title: "Book,ok | AI 북 컨시어지 · Beta",
+	title: "Book,ok",
 	description:
 		"지금의 고민과 상황을 알려 주시면, 목차까지 읽고 책을 골라 드려요.",
 };
