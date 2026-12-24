@@ -18,6 +18,15 @@ npm run dev            # http://localhost:3000 → /recommend
 - 추천 요청에는 브라우저마다 만든 익명 ID를 `X-Session-Id`로 보낸다(`src/shared/lib/session.ts`). 서버는 IP·세션마다 하루 10회, 1분 3회로 제한하고, 429의 `reason`(`minute`·`daily`·`global`)에 따라 안내 문구가 달라진다.
 - 로컬 bookok-api를 쓰면 그쪽 `.env`의 `CORS_ORIGINS`에 `http://localhost:3000`을 넣는다.
 
+## 키즈 관리자(`/admin`)
+
+신고·문의, 글, 댓글, 회원, 팝업, 통계를 관리한다. bookok-api `/api/v1/kids/admin/*`를 Firebase ID 토큰으로 부르고, 관리자 판단은 서버(`users.is_admin`)가 한다.
+
+- `NEXT_PUBLIC_FIREBASE_*`(이름은 `.env.example`)가 필요하다. 사이트 도메인은 Firebase Authentication의 승인 도메인에 있어야 Google·카카오 팝업 로그인이 된다.
+- 로그인하기 전에는 메뉴를 그리지 않는다(`src/widgets/admin/AdminGate.tsx`). API 호출은 `src/features/admin/api/client.ts`에만 둔다.
+- 응답 타입 `src/features/admin/api/schema.ts`는 `npm run gen:admin-api`로 다시 만든다. 기본은 운영 OpenAPI이고, `OPENAPI_URL=http://localhost:8000/openapi.json`처럼 바꿀 수 있다.
+- 로컬에서는 bookok-api를 `KIDS_CLOUDSQL_ENABLED=true`, `FIREBASE_PROJECT_ID=bookok-491905`, `CORS_ORIGINS=["http://localhost:3000"]`으로 띄우고, 한 번 로그인한 뒤 로컬 DB에서 그 회원의 `is_admin`을 켠다.
+
 ## 검사
 
 | 명령                | 내용                                                                 |
@@ -32,6 +41,7 @@ CI(`.github/workflows/ci.yml`)는 Node 26에서 위 검사와 `npm run build`를
 ## 구조
 
 - `app/recommend` 추천 입력, `app/recommend/result` 추천 결과
+- `app/admin` 키즈 관리자(`src/widgets/admin`, `src/features/admin`)
 - `src/widgets/concierge` 화면 단위, `src/features/*` 기능 단위, `src/shared/api` bookok-api 클라이언트·타입·변환
 
 ## 출처
