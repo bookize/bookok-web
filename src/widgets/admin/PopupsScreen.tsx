@@ -169,7 +169,9 @@ function PopupModal({
 	onSaved: () => void;
 }) {
 	const [form, setForm] = useState<PopupForm>(() => toPopupForm(popup));
-	const { pending, run } = useAdminAction();
+	const { pending, error, run } = useAdminAction({ inlineError: true });
+	// 실패했어도 서버에는 저장됐을 수 있어, 닫을 때 목록을 다시 읽는다
+	const close = error ? onSaved : onClose;
 	const change = (patch: Partial<PopupForm>) =>
 		setForm((prev) => ({ ...prev, ...patch }));
 
@@ -184,7 +186,7 @@ function PopupModal({
 			return;
 		}
 		const changes = popupChanges(popup, form);
-		if (Object.keys(changes).length === 0) return onClose();
+		if (Object.keys(changes).length === 0) return close();
 		const ok = await run(
 			() => adminApi.updatePopup(popup.id, changes),
 			"팝업을 고쳤어요.",
@@ -193,7 +195,12 @@ function PopupModal({
 	};
 
 	return (
-		<Modal title={popup ? "팝업 고치기" : "팝업 만들기"} onClose={onClose}>
+		<Modal
+			title={popup ? "팝업 고치기" : "팝업 만들기"}
+			pending={pending}
+			error={error}
+			onClose={close}
+		>
 			<form onSubmit={submit} className="space-y-4">
 				<Field label="제목">
 					<input
@@ -244,6 +251,7 @@ function PopupModal({
 				>
 					<input
 						type="datetime-local"
+						max="9999-12-31T23:59"
 						value={form.expiresAt}
 						onChange={(e) => change({ expiresAt: e.target.value })}
 						className={FIELD}
@@ -259,7 +267,9 @@ function PopupModal({
 					앱에 켜기
 				</label>
 				<div className="flex justify-end gap-2">
-					<Button onClick={onClose}>취소</Button>
+					<Button disabled={pending} onClick={close}>
+						취소
+					</Button>
 					<Button
 						type="submit"
 						variant="primary"

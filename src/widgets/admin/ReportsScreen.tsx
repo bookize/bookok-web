@@ -261,7 +261,9 @@ function DecisionModal({
 }) {
 	const [decision, setDecision] = useState<Decision>(initial);
 	const [reply, setReply] = useState(report.replyContent ?? "");
-	const { pending, run } = useAdminAction();
+	const { pending, error, run } = useAdminAction({ inlineError: true });
+	// 실패했어도 서버에는 저장됐을 수 있어, 닫을 때 목록을 다시 읽는다
+	const close = error ? onSaved : onClose;
 	const needsReply = decision === "resolved" && !reply.trim();
 
 	const submit = async (e: FormEvent) => {
@@ -280,7 +282,9 @@ function DecisionModal({
 	return (
 		<Modal
 			title={`${REPORT_TYPE[report.type] ?? "신고"} 결과 남기기`}
-			onClose={onClose}
+			pending={pending}
+			error={error}
+			onClose={close}
 		>
 			<form onSubmit={submit} className="space-y-4">
 				<p className="line-clamp-3 rounded-lg bg-gray-55 p-3 text-sm text-gray-700">
@@ -316,7 +320,9 @@ function DecisionModal({
 					/>
 				</Field>
 				<div className="flex justify-end gap-2">
-					<Button onClick={onClose}>취소</Button>
+					<Button disabled={pending} onClick={close}>
+						취소
+					</Button>
 					<Button
 						type="submit"
 						variant="primary"

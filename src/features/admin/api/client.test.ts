@@ -85,6 +85,41 @@ describe("adminApi 오류", () => {
 	});
 });
 
+describe("adminApi 응답을 못 받은 경우", () => {
+	it("쓰기는 저장됐을 수 있다고 알리고, 읽기는 연결 실패로 알린다", async () => {
+		fetchMock.mockRejectedValue(new DOMException("timeout", "TimeoutError"));
+		await expect(
+			adminApi.createNotice({
+				category: "자유게시판",
+				title: "a",
+				content: "b",
+			}),
+		).rejects.toMatchObject({
+			code: "result_unknown",
+			message: expect.stringContaining("이미 저장됐을 수 있"),
+		});
+		await expect(adminApi.popups()).rejects.toMatchObject({
+			code: "network_error",
+		});
+	});
+
+	it("AbortSignal.any가 없는 브라우저에서도 부르고, 취소가 전달된다", async () => {
+		const any = AbortSignal.any;
+		Object.assign(AbortSignal, { any: undefined });
+		try {
+			fetchMock.mockResolvedValueOnce(reply(200, { items: [] }));
+			const controller = new AbortController();
+			await adminApi.popups(controller.signal);
+			const sent = fetchMock.mock.calls[0][1]?.signal;
+			expect(sent?.aborted).toBe(false);
+			controller.abort();
+			expect(sent?.aborted).toBe(true);
+		} finally {
+			Object.assign(AbortSignal, { any });
+		}
+	});
+});
+
 describe("findCommentPage", () => {
 	const page = (ids: number[], total: number) =>
 		reply(200, { page: 1, total, items: ids.map((id) => ({ id })) });

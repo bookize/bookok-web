@@ -156,7 +156,9 @@ function RoleModal({
 	onClose: () => void;
 	onSaved: () => void;
 }) {
-	const { pending, run } = useAdminAction();
+	const { pending, error, run } = useAdminAction({ inlineError: true });
+	// 실패했어도 서버에는 저장됐을 수 있어, 닫을 때 목록을 다시 읽는다
+	const close = error ? onSaved : onClose;
 	const isAdmin = !user.isAdmin;
 	const label = isAdmin ? "관리자 지정" : "관리자 해제";
 
@@ -169,7 +171,7 @@ function RoleModal({
 	};
 
 	return (
-		<Modal title={label} onClose={onClose}>
+		<Modal title={label} pending={pending} error={error} onClose={close}>
 			<p className="text-sm text-gray-700">
 				<strong className="font-semibold">
 					{user.nickname ?? "닉네임 없음"}
@@ -181,7 +183,9 @@ function RoleModal({
 					: "은 이제 이 화면을 쓸 수 없어요."}
 			</p>
 			<div className="mt-5 flex justify-end gap-2">
-				<Button onClick={onClose}>취소</Button>
+				<Button disabled={pending} onClick={close}>
+					취소
+				</Button>
 				<Button
 					variant={isAdmin ? "primary" : "danger"}
 					disabled={pending}

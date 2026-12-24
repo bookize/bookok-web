@@ -42,6 +42,9 @@ function errorMessage(
 	if (code === "account_deleted") {
 		return "탈퇴 처리 중인 계정이에요.";
 	}
+	if (code === "result_unknown") {
+		return "서버 응답을 받지 못했어요. 이미 저장됐을 수 있으니, 다시 시도하기 전에 목록을 새로 열어 확인해 주세요.";
+	}
 	switch (status) {
 		case 0:
 			return "서버에 연결하지 못했어요. 네트워크를 확인하고 다시 시도해 주세요.";

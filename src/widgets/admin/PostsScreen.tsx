@@ -170,7 +170,9 @@ function NoticeModal({
 	const [category, setCategory] = useState<PostCategory>("자유게시판");
 	const [title, setTitle] = useState("");
 	const [content, setContent] = useState("");
-	const { pending, run } = useAdminAction();
+	const { pending, error, run } = useAdminAction({ inlineError: true });
+	// 실패했어도 서버에는 저장됐을 수 있어, 닫을 때 목록을 다시 읽는다
+	const close = error ? onSaved : onClose;
 
 	const submit = async (e: FormEvent) => {
 		e.preventDefault();
@@ -187,7 +189,7 @@ function NoticeModal({
 	};
 
 	return (
-		<Modal title="공지 쓰기" onClose={onClose}>
+		<Modal title="공지 쓰기" pending={pending} error={error} onClose={close}>
 			<form onSubmit={submit} className="space-y-4">
 				<p className="text-sm text-gray-600">
 					작성자는 ‘북콕 운영팀’으로 보이고, 커뮤니티 목록 맨 위에 올라가요.
@@ -221,7 +223,9 @@ function NoticeModal({
 					/>
 				</Field>
 				<div className="flex justify-end gap-2">
-					<Button onClick={onClose}>취소</Button>
+					<Button disabled={pending} onClick={close}>
+						취소
+					</Button>
 					<Button
 						type="submit"
 						variant="primary"

@@ -1,6 +1,6 @@
+import { GoogleTagManager } from "@shared/ui/GoogleTagManager";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import Script from "next/script";
 import { Toaster } from "sonner";
 import "./globals.css";
 
@@ -42,9 +42,6 @@ const pretendard = localFont({
 	fallback: ["-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
 });
 
-// GTM은 NEXT_PUBLIC_GTM_ID가 있을 때만 붙인다.
-const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
-
 export const viewport: Viewport = {
 	width: "device-width",
 	initialScale: 1,
@@ -63,11 +60,7 @@ export default function RootLayout({
 	return (
 		<html lang="ko" className={pretendard.variable}>
 			<body className="antialiased">
-				{GTM_ID && (
-					<Script id="gtm-init" strategy="afterInteractive">
-						{`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');`}
-					</Script>
-				)}
+				<GoogleTagManager />
 				{children}
 				<Toaster position="bottom-center" richColors closeButton />
 			</body>

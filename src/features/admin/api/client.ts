@@ -81,13 +81,30 @@ async function toError(res: Response): Promise<AdminApiError> {
 	);
 }
 
+/** 시간 초과와 호출한 쪽의 취소를 합친다. AbortSignal.any는 Safari 17.4부터라 쓰지 않는다. */
+function withTimeout(signal?: AbortSignal): AbortSignal {
+	const timeout = AbortSignal.timeout(TIMEOUT_MS);
+	if (!signal) return timeout;
+	const controller = new AbortController();
+	const abort = () => controller.abort();
+	for (const source of [signal, timeout]) {
+		if (source.aborted) abort();
+		source.addEventListener("abort", abort, { once: true });
+	}
+	return controller.signal;
+}
+
+/** 응답을 못 받은 오류. 쓰기는 서버에 저장됐을 수도 있어 다르게 안내한다. */
+const noResponse = (method: RequestOptions["method"] = "GET") =>
+	new AdminApiError(0, method === "GET" ? "network_error" : "result_unknown");
+
 /** ID 토큰을 붙여 부른다. 401이면 토큰을 새로 받아 한 번만 더 부른다. */
 async function request(
 	path: string,
 	{ method = "GET", query, body, signal }: RequestOptions = {},
 ): Promise<Response> {
 	const url = apiUrl(withQuery(path, query));
-	const timeout = AbortSignal.timeout(TIMEOUT_MS);
+	const combined = withTimeout(signal);
 	const send = async (forceRefresh: boolean) => {
 		const token = await idToken(forceRefresh);
 		try {
@@ -99,10 +116,10 @@ async function request(
 				},
 				body: body === undefined ? undefined : JSON.stringify(body),
 				cache: "no-store",
-				signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+				signal: combined,
 			});
 		} catch {
-			throw new AdminApiError(0, "network_error");
+			throw noResponse(method);
 		}
 	};
 
@@ -117,7 +134,7 @@ async function json<T>(path: string, options?: RequestOptions): Promise<T> {
 	try {
 		return (await res.json()) as T;
 	} catch {
-		throw new AdminApiError(0, "network_error");
+		throw noResponse(options?.method);
 	}
 }
 

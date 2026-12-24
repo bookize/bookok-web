@@ -221,12 +221,17 @@ export function Pager({
 	);
 }
 
+/** `pending`(저장 중)이면 닫히지 않는다. 저장 `error`는 창 안에 보여 준다. */
 export function Modal({
 	title,
+	pending,
+	error,
 	onClose,
 	children,
 }: {
 	title: string;
+	pending: boolean;
+	error: AdminApiError | null;
 	onClose: () => void;
 	children: ReactNode;
 }) {
@@ -245,7 +250,14 @@ export function Modal({
 			aria-labelledby={titleId}
 			onCancel={(e) => {
 				e.preventDefault();
-				onClose();
+				if (!pending) onClose();
+			}}
+			onClose={() => {
+				// Escape를 거듭 누르면 브라우저가 cancel 없이 바로 닫기도 한다
+				const dialog = ref.current;
+				if (!dialog || dialog.open) return;
+				if (pending) dialog.showModal();
+				else onClose();
 			}}
 			className="m-auto max-h-[90dvh] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl bg-white p-5 text-gray-900 shadow-xl backdrop:bg-black/40 sm:p-6"
 		>
@@ -256,13 +268,22 @@ export function Modal({
 				<button
 					type="button"
 					aria-label="닫기"
+					disabled={pending}
 					onClick={onClose}
-					className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100"
+					className="rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 disabled:opacity-50"
 				>
 					<X size={20} aria-hidden />
 				</button>
 			</div>
 			{children}
+			{error && (
+				<p
+					role="alert"
+					className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
+				>
+					{error.message}
+				</p>
+			)}
 		</dialog>
 	);
 }
