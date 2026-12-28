@@ -3,8 +3,8 @@ import {
 	type Auth,
 	GoogleAuthProvider,
 	getAuth,
-	OAuthProvider,
 	onAuthStateChanged,
+	signInWithCustomToken,
 	signInWithEmailAndPassword,
 	signInWithPopup,
 	signOut,
@@ -46,8 +46,9 @@ export async function signInWithGoogle(): Promise<void> {
 	await signInWithPopup(adminAuth(), provider);
 }
 
-export async function signInWithKakao(): Promise<void> {
-	await signInWithPopup(adminAuth(), new OAuthProvider("oidc.kakao"));
+/** bookok-api가 발급한 커스텀 토큰으로 로그인한다. */
+export async function signInWithToken(customToken: string): Promise<void> {
+	await signInWithCustomToken(adminAuth(), customToken);
 }
 
 export async function signInWithPassword(
