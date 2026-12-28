@@ -2,9 +2,12 @@
 
 import {
 	signInWithGoogle,
-	signInWithKakao,
 	signInWithPassword,
 } from "@features/admin/auth/firebase";
+import {
+	isKakaoLoginAvailable,
+	startKakaoLogin,
+} from "@features/admin/auth/kakaoLogin";
 import { loginErrorMessage } from "@features/admin/auth/loginEmail";
 import { Button, FIELD, Field } from "@features/admin/ui";
 import { type FormEvent, useState } from "react";
@@ -87,14 +90,16 @@ export default function LoginScreen() {
 					>
 						Google로 로그인
 					</Button>
-					<button
-						type="button"
-						disabled={pending}
-						onClick={() => attempt(signInWithKakao)}
-						className="min-h-11 w-full rounded-lg bg-[#FEE500] text-sm font-semibold text-[#191919] hover:bg-[#F5DC00] disabled:opacity-50"
-					>
-						카카오로 로그인
-					</button>
+					{isKakaoLoginAvailable() && (
+						<button
+							type="button"
+							disabled={pending}
+							onClick={() => attempt(startKakaoLogin)}
+							className="min-h-11 w-full rounded-lg bg-[#FEE500] text-sm font-semibold text-[#191919] hover:bg-[#F5DC00] disabled:opacity-50"
+						>
+							카카오로 로그인
+						</button>
+					)}
 				</div>
 			</div>
 		</main>

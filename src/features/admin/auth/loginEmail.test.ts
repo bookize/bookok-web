@@ -21,4 +21,16 @@ describe("loginErrorMessage", () => {
 			"auth/internal-error",
 		);
 	});
+
+	it.each([
+		["kakao/cancelled", "취소했어요"],
+		["kakao/invalid-state", "처음부터 다시 로그인"],
+		["kakao/kakao_login_failed", "처음부터 다시 로그인"],
+		["kakao/account_disabled", "사용이 정지된 계정"],
+		["kakao/rate_limited", "시도 횟수가 너무 많아요"],
+		["kakao/upstream_unavailable", "지금은 카카오 로그인을 쓸 수 없어요"],
+		["kakao/invalid_input", "(kakao/invalid_input)"],
+	])("%s를 안내한다", (code, text) => {
+		expect(loginErrorMessage({ code })).toContain(text);
+	});
 });

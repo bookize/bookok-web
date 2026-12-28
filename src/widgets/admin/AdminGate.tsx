@@ -11,16 +11,21 @@ import {
 } from "@features/admin/auth/firebase";
 import { useAdminQuery } from "@features/admin/lib/useAdminQuery";
 import { Button, Loading } from "@features/admin/ui";
+import { usePathname } from "next/navigation";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 import AdminShell from "./AdminShell";
 import LoginScreen from "./LoginScreen";
 
+const KAKAO_CALLBACK_PATH = "/admin/kakao/callback";
+
 /**
  * /admin 전체의 보호 레이아웃. 브라우저에서만 로그인과 권한을 확인한다.
  * 관리자 판단은 서버가 한다(GET /stats가 403이면 권한 없음). 확인 전에는 children을 그리지 않는다.
+ * 로그인을 마치는 카카오 콜백 화면만 예외다.
  */
 export default function AdminGate({ children }: { children: ReactNode }) {
 	// undefined: 로그인 상태를 아직 모름(서버 렌더링 포함)
+	const pathname = usePathname();
 	const [user, setUser] = useState<User | null | undefined>(undefined);
 
 	useEffect(() => (isFirebaseConfigured ? watchUser(setUser) : undefined), []);
@@ -32,6 +37,7 @@ export default function AdminGate({ children }: { children: ReactNode }) {
 			</Notice>
 		);
 	}
+	if (pathname.replace(/\/+$/, "") === KAKAO_CALLBACK_PATH) return children;
 	if (user === undefined) return <Loading label="로그인 확인 중" />;
 	if (user === null) return <LoginScreen />;
 	return (

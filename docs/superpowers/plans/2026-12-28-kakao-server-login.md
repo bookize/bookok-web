@@ -32,11 +32,13 @@
 ### Task 1: 카카오 로그인 모듈
 
 **Files:**
+
 - Create: `src/features/admin/auth/kakaoLogin.ts`
 - Modify: `src/features/admin/auth/firebase.ts`, `src/features/admin/auth/loginEmail.ts`
 - Test: `src/features/admin/auth/kakaoLogin.test.ts`, `src/features/admin/auth/loginEmail.test.ts`
 
 **Interfaces:**
+
 - Consumes: `apiUrl(path: string): string` (`@shared/lib/api`)
 - Produces:
   - `isKakaoLoginAvailable(): boolean`
@@ -49,17 +51,17 @@
 
 `./firebase`의 `signInWithToken`을 `vi.mock`으로, `window`(`location`, `history`, `sessionStorage`)와 `fetch`를 `vi.stubGlobal`로 대신한다. 환경 변수는 `vi.stubEnv`로 넣고, 테스트마다 `vi.resetModules()` 뒤 모듈을 다시 불러온다.
 
-| 테스트 | 확인 |
-|---|---|
-| 설정이 있고 origin이 같으면 켜진다 | `isKakaoLoginAvailable()` 이 `true` |
-| 설정이 없거나, 주소가 잘못됐거나, origin이 다르면 숨긴다 | 각각 `false` |
-| 인가 주소로 이동한다 | `location.assign` 주소의 `client_id`, `redirect_uri`, `response_type=code`, `scope=openid`, 그리고 `sessionStorage`에 저장한 것과 같은 `state`·`nonce` |
-| 성공 | `fetch` 본문이 `{code, redirectUri, nonce}`와 같고 `signInWithToken`이 `customToken`을 받는다. `history.replaceState`가 쿼리 없는 경로로 불리고 저장 값이 지워진다 |
-| 두 번 불러도 한 번만 보낸다 | `completeKakaoLogin()` 두 번에 `fetch` 1회 |
-| `state`가 다르거나 저장 값이 없다 | `code`가 `kakao/invalid-state`, `fetch` 0회 |
-| 취소 | `error=access_denied`이고 `state`가 맞으면 `kakao/cancelled`, `fetch` 0회 |
-| API 오류 | `{"error":"kakao_login_failed"}` 401 → `kakao/kakao_login_failed`; JSON이 아닌 502 → `kakao/http-502` |
-| 연결 실패 | `fetch` 거절 → `auth/network-request-failed` |
+| 테스트                                                   | 확인                                                                                                                                                               |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 설정이 있고 origin이 같으면 켜진다                       | `isKakaoLoginAvailable()` 이 `true`                                                                                                                                |
+| 설정이 없거나, 주소가 잘못됐거나, origin이 다르면 숨긴다 | 각각 `false`                                                                                                                                                       |
+| 인가 주소로 이동한다                                     | `location.assign` 주소의 `client_id`, `redirect_uri`, `response_type=code`, `scope=openid`, 그리고 `sessionStorage`에 저장한 것과 같은 `state`·`nonce`             |
+| 성공                                                     | `fetch` 본문이 `{code, redirectUri, nonce}`와 같고 `signInWithToken`이 `customToken`을 받는다. `history.replaceState`가 쿼리 없는 경로로 불리고 저장 값이 지워진다 |
+| 두 번 불러도 한 번만 보낸다                              | `completeKakaoLogin()` 두 번에 `fetch` 1회                                                                                                                         |
+| `state`가 다르거나 저장 값이 없다                        | `code`가 `kakao/invalid-state`, `fetch` 0회                                                                                                                        |
+| 취소                                                     | `error=access_denied`이고 `state`가 맞으면 `kakao/cancelled`, `fetch` 0회                                                                                          |
+| API 오류                                                 | `{"error":"kakao_login_failed"}` 401 → `kakao/kakao_login_failed`; JSON이 아닌 502 → `kakao/http-502`                                                              |
+| 연결 실패                                                | `fetch` 거절 → `auth/network-request-failed`                                                                                                                       |
 
 `loginEmail.test.ts`에는 Step 4 표의 코드마다 문구 확인을 추가한다.
 
@@ -77,13 +79,13 @@ Expected: FAIL (`./kakaoLogin`을 찾지 못함)
 
 - [ ] **Step 4: `loginErrorMessage`에 문구를 추가한다**
 
-| 코드 | 문구 |
-|---|---|
-| `kakao/cancelled` | 카카오 로그인을 취소했어요. |
-| `kakao/invalid-state`, `kakao/kakao_login_failed` | 카카오 로그인이 만료됐거나 올바르지 않아요. 처음부터 다시 로그인해 주세요. |
-| `kakao/account_disabled` | 기존 `auth/user-disabled`와 같은 문구 |
-| `kakao/rate_limited` | 기존 `auth/too-many-requests`와 같은 문구 |
-| `kakao/upstream_unavailable` | 지금은 카카오 로그인을 쓸 수 없어요. 잠시 후 다시 시도하거나 다른 방법으로 로그인해 주세요. |
+| 코드                                              | 문구                                                                                        |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `kakao/cancelled`                                 | 카카오 로그인을 취소했어요.                                                                 |
+| `kakao/invalid-state`, `kakao/kakao_login_failed` | 카카오 로그인이 만료됐거나 올바르지 않아요. 처음부터 다시 로그인해 주세요.                  |
+| `kakao/account_disabled`                          | 기존 `auth/user-disabled`와 같은 문구                                                       |
+| `kakao/rate_limited`                              | 기존 `auth/too-many-requests`와 같은 문구                                                   |
+| `kakao/upstream_unavailable`                      | 지금은 카카오 로그인을 쓸 수 없어요. 잠시 후 다시 시도하거나 다른 방법으로 로그인해 주세요. |
 
 그 밖의 코드(400 `kakao/invalid_input` 포함)는 기존 기본 문구가 코드와 함께 보여 준다.
 
@@ -95,10 +97,12 @@ Expected: PASS. 이 시점의 `LoginScreen.tsx`는 지운 함수를 가져오므
 ### Task 2: 콜백 화면과 버튼 연결
 
 **Files:**
+
 - Create: `app/admin/kakao/callback/page.tsx`, `src/widgets/admin/KakaoCallbackScreen.tsx`
 - Modify: `src/widgets/admin/AdminGate.tsx`, `src/widgets/admin/LoginScreen.tsx`, `.env.example`, `README.md`
 
 **Interfaces:**
+
 - Consumes: Task 1의 `isKakaoLoginAvailable`, `startKakaoLogin`, `completeKakaoLogin`, `loginErrorMessage`
 
 - [ ] **Step 1: `KakaoCallbackScreen`을 만든다**
