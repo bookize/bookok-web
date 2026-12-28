@@ -23,7 +23,7 @@ export default function KakaoCallbackScreen() {
 		<main className="flex min-h-dvh items-center justify-center bg-gray-55 p-4">
 			<div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 text-center">
 				<h1 className="mb-2 text-lg font-bold text-gray-900">
-					카카오로 로그인하지 못했어요
+					로그인을 마치지 못했어요
 				</h1>
 				<p role="alert" className="mb-5 text-sm text-gray-600">
 					{error}

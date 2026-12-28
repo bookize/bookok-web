@@ -5,6 +5,7 @@ import { signInWithToken } from "./firebase";
 
 const AUTHORIZE_URL = "https://kauth.kakao.com/oauth/authorize";
 const STORAGE_KEY = "kakao-login";
+const SWITCH_KEY = "kakao-login-switch";
 const TIMEOUT_MS = 20_000;
 
 type Pending = { state: string; nonce: string };
@@ -36,6 +37,14 @@ export function isKakaoLoginAvailable(): boolean {
 	}
 }
 
+/**
+ * 다음 카카오 로그인에서 계정을 다시 입력하게 한다. Firebase에서 로그아웃해도 브라우저의 카카오
+ * 로그인은 남아 있어, 이렇게 하지 않으면 같은 계정으로 바로 돌아온다. 로그인에 성공하면 풀린다.
+ */
+export function requestKakaoAccountSwitch(): void {
+	window.sessionStorage.setItem(SWITCH_KEY, "1");
+}
+
 /** 같은 탭에서 카카오 로그인 화면으로 이동한다. */
 export async function startKakaoLogin(): Promise<void> {
 	const { restApiKey, redirectUri } = kakaoConfig();
@@ -51,6 +60,7 @@ export async function startKakaoLogin(): Promise<void> {
 		scope: "openid",
 		...pending,
 	});
+	if (window.sessionStorage.getItem(SWITCH_KEY)) params.set("prompt", "login");
 	window.location.assign(`${AUTHORIZE_URL}?${params}`);
 }
 
@@ -84,6 +94,7 @@ async function complete(): Promise<void> {
 	const code = params.get("code");
 	if (!code) throw new KakaoLoginError("kakao/invalid-state");
 	await signInWithToken(await exchange(code, pending.nonce));
+	window.sessionStorage.removeItem(SWITCH_KEY);
 }
 
 function takePending(): Pending | null {

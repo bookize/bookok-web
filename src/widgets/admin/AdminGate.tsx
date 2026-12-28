@@ -9,6 +9,7 @@ import {
 	type User,
 	watchUser,
 } from "@features/admin/auth/firebase";
+import { requestKakaoAccountSwitch } from "@features/admin/auth/kakaoLogin";
 import { useAdminQuery } from "@features/admin/lib/useAdminQuery";
 import { Button, Loading } from "@features/admin/ui";
 import { usePathname } from "next/navigation";
@@ -96,7 +97,13 @@ function PermissionGate({
 				<Button disabled={loading} onClick={reload}>
 					다시 확인
 				</Button>
-				<Button variant="primary" onClick={() => signOutAdmin()}>
+				<Button
+					variant="primary"
+					onClick={() => {
+						requestKakaoAccountSwitch();
+						void signOutAdmin();
+					}}
+				>
 					다른 계정으로 로그인
 				</Button>
 			</span>

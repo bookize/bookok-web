@@ -86,6 +86,27 @@ describe("startKakaoLogin", () => {
 	});
 });
 
+describe("requestKakaoAccountSwitch", () => {
+	const promptOf = (call: number) =>
+		new URL(assign.mock.calls[call][0]).searchParams.get("prompt");
+
+	it("로그인에 성공할 때까지 카카오 계정을 다시 입력하게 한다", async () => {
+		const { requestKakaoAccountSwitch, startKakaoLogin } = await load();
+		requestKakaoAccountSwitch();
+		await startKakaoLogin();
+		await startKakaoLogin();
+		expect([promptOf(0), promptOf(1)]).toEqual(["login", "login"]);
+
+		save();
+		openPage("?code=c1&state=s1");
+		fetchMock.mockResolvedValueOnce(reply(200, { customToken: "t1" }));
+		const next = await load();
+		await next.completeKakaoLogin();
+		await next.startKakaoLogin();
+		expect(promptOf(2)).toBeNull();
+	});
+});
+
 describe("completeKakaoLogin", () => {
 	it("코드를 서버로 보내고 받은 토큰으로 로그인한다", async () => {
 		save();

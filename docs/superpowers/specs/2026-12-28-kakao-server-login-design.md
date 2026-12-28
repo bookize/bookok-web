@@ -24,6 +24,8 @@ API: bookok-api #119, PR #120.
 4. 받은 `customToken`으로 `signInWithCustomToken`을 부르고 `/admin`으로 이동한다.
 5. 취소·실패는 안내 문구와 '다시 로그인' 버튼을 보여 준다. API 오류는 400·401·403 `account_disabled`·429·503을 구분한다.
 
+권한 없음 화면의 '다른 계정으로 로그인'을 누르면 다음 카카오 로그인에 `prompt=login`을 붙인다. 카카오 로그인 상태가 남아 같은 계정으로 돌아오는 것을 막는다.
+
 콜백 페이지는 `AdminGate`의 로그인 확인에서 제외한다.
 
 ## 설정
