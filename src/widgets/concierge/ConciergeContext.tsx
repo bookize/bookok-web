@@ -23,6 +23,8 @@ import {
 
 interface ConciergeContextValue {
 	concern: string;
+	/** Self-declared "14 or older" check; never sent to the server or stored. */
+	age14Confirmed: boolean;
 	/** Gender/age entered once per tab session; null keeps results blurred. */
 	profile: RecommendationProfile | null;
 	regionSelection: RegionSelection | null;
@@ -30,6 +32,7 @@ interface ConciergeContextValue {
 	isSubmitting: boolean;
 	apiError: ConciergeApiError | null;
 	feedbackMap: Record<string, FeedbackValue>;
+	setAge14Confirmed: (confirmed: boolean) => void;
 	setRegionSelection: (region: RegionSelection | null) => void;
 	setFeedbackLocked: (
 		requestId: string,
@@ -53,6 +56,7 @@ const ConciergeContext = createContext<ConciergeContextValue | null>(null);
 export function ConciergeProvider({ children }: { children: ReactNode }) {
 	// Memory-only state per Notion 12/01 privacy policy (never persisted to localStorage/cookies)
 	const [concern, setConcern] = useState("");
+	const [age14Confirmed, setAge14Confirmed] = useState(false);
 	const [profile, setProfile] = useState<RecommendationProfile | null>(null);
 	const [regionSelection, setRegionSelection] =
 		useState<RegionSelection | null>(null);
@@ -124,12 +128,14 @@ export function ConciergeProvider({ children }: { children: ReactNode }) {
 	const value = useMemo<ConciergeContextValue>(
 		() => ({
 			concern,
+			age14Confirmed,
 			profile,
 			regionSelection,
 			lastResponse,
 			isSubmitting,
 			apiError,
 			feedbackMap,
+			setAge14Confirmed,
 			setRegionSelection,
 			setFeedbackLocked,
 			submitRecommendation,
@@ -138,6 +144,7 @@ export function ConciergeProvider({ children }: { children: ReactNode }) {
 		}),
 		[
 			concern,
+			age14Confirmed,
 			profile,
 			regionSelection,
 			lastResponse,

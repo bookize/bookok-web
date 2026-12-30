@@ -130,9 +130,9 @@ describe("toApiProfileBody", () => {
 			toApiProfileBody({
 				requestId: "r",
 				gender: "female",
-				ageGroup: "child",
+				ageGroup: "teen",
 				email: " a@b.kr ",
 			}),
-		).toEqual({ gender: "female", ageGroup: "8", email: "a@b.kr" });
+		).toEqual({ gender: "female", ageGroup: "14", email: "a@b.kr" });
 	});
 });

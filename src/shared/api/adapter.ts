@@ -27,10 +27,9 @@ export function toApiRecommendationRequest(
 
 /**
  * FE age option → Data4Library age code (kept for the profile body).
- * 어린이=초등(8, 유아 제외), 청소년=14, 60대 이상=60.
+ * 청소년=14, 60대 이상=60. 만 14세 미만은 받지 않아 초등(8)은 없다.
  */
 const AGE_CODE: Record<AgeGroup, string> = {
-	child: "8",
 	teen: "14",
 	"20s": "20",
 	"30s": "30",

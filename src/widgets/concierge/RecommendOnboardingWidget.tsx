@@ -12,8 +12,14 @@ export default function RecommendOnboardingWidget() {
 	const searchParams = useSearchParams();
 	const isEditing = searchParams?.get("edit") === "1";
 
-	const { concern, isSubmitting, apiError, submitRecommendation } =
-		useConcierge();
+	const {
+		concern,
+		age14Confirmed,
+		isSubmitting,
+		apiError,
+		setAge14Confirmed,
+		submitRecommendation,
+	} = useConcierge();
 
 	const handleSubmit = async (nextConcern: string) => {
 		trackEvent("concierge_submit", {
@@ -53,6 +59,8 @@ export default function RecommendOnboardingWidget() {
 				<div className="mt-8 w-full">
 					<RecommendForm
 						initialConcern={isEditing ? concern : ""}
+						age14Confirmed={age14Confirmed}
+						onAge14ConfirmedChange={setAge14Confirmed}
 						isSubmitting={isSubmitting}
 						serverError={serverError}
 						onSubmit={handleSubmit}

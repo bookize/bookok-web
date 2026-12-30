@@ -1,9 +1,11 @@
 "use client";
 
 import { ArrowRight, ChevronRight, Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
+	AGE14_COPY,
 	CONCERN_MAX_LENGTH,
 	CONCERN_MIN_LENGTH,
 	EXAMPLE_CONCERNS,
@@ -13,6 +15,8 @@ const PROCESS_STEPS = ["고민 입력", "목차까지 분석", "맞춤 도서 3�
 
 interface RecommendFormProps {
 	initialConcern?: string;
+	age14Confirmed: boolean;
+	onAge14ConfirmedChange: (confirmed: boolean) => void;
 	isSubmitting?: boolean;
 	serverError?: string | null;
 	onSubmit: (concern: string) => void;
@@ -20,6 +24,8 @@ interface RecommendFormProps {
 
 export default function RecommendForm({
 	initialConcern = "",
+	age14Confirmed,
+	onAge14ConfirmedChange,
 	isSubmitting = false,
 	serverError,
 	onSubmit,
@@ -36,7 +42,7 @@ export default function RecommendForm({
 
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
-		if (isSubmitting) return;
+		if (isSubmitting || !age14Confirmed) return;
 
 		const trimmed = concern.trim();
 		let nextError: string | null = null;
@@ -87,6 +93,52 @@ export default function RecommendForm({
 
 				<div className="h-px bg-[#F3F4F6]" />
 
+				{/* 만 14세 이상 확인 */}
+				<div className="space-y-2">
+					<label
+						htmlFor="concierge-age14"
+						className="inline-flex items-center gap-2 py-1 text-[14px] font-bold text-[#111827] cursor-pointer"
+					>
+						<input
+							id="concierge-age14"
+							type="checkbox"
+							required
+							checked={age14Confirmed}
+							onChange={(e) => onAge14ConfirmedChange(e.target.checked)}
+							aria-describedby="concierge-age14-privacy concierge-age14-under14"
+							className="w-[18px] h-[18px] shrink-0 accent-[#16A34A] cursor-pointer"
+						/>
+						<span>
+							<span className="text-[#15803D]">{AGE14_COPY.required}</span>{" "}
+							{AGE14_COPY.label}
+						</span>
+					</label>
+					<div className="space-y-1 text-[12px] leading-[1.6] text-[#6B7280] break-keep">
+						<p id="concierge-age14-privacy">
+							{AGE14_COPY.privacyNotice}{" "}
+							{/* 같은 탭에서 열면 메모리에만 있는 고민과 체크가 사라진다. */}
+							<Link
+								href="/privacy/"
+								target="_blank"
+								rel="noopener"
+								aria-label={`${AGE14_COPY.privacyLink} (새 탭)`}
+								className="font-semibold text-[#374151] underline underline-offset-2"
+							>
+								{AGE14_COPY.privacyLink}
+							</Link>
+						</p>
+						<p id="concierge-age14-under14">
+							{AGE14_COPY.under14Notice}{" "}
+							<Link
+								href="/kids/"
+								className="font-semibold text-[#374151] underline underline-offset-2"
+							>
+								{AGE14_COPY.kidsLink}
+							</Link>
+						</p>
+					</div>
+				</div>
+
 				<div className="flex items-center justify-between gap-3">
 					<p
 						id="concierge-concern-error"
@@ -101,7 +153,7 @@ export default function RecommendForm({
 						</span>
 						<button
 							type="submit"
-							disabled={isSubmitting}
+							disabled={isSubmitting || !age14Confirmed}
 							className="min-h-[41px] pl-[18px] pr-4 rounded-[14px] bg-[#16A34A] hover:bg-[#15803D] text-white text-[14px] font-bold inline-flex items-center gap-1.5 transition-colors active:scale-[0.98] cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
 						>
 							<span>{isSubmitting ? "찾고 있어요" : "추천받기"}</span>
