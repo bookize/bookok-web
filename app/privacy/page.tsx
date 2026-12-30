@@ -16,8 +16,12 @@ const CONSIGNEES = [
 		task: "AI 사서·독서 성향/인사이트 분석 및 맞춤형 도서 추천 처리 (국외 이전 포함)",
 	},
 	{
-		name: "Google LLC (Gemini)",
-		task: "도서 추천 알고리즘 및 텍스트 분석 처리 (국외 이전 포함)",
+		name: "Neon, Inc.",
+		task: "비로그인 웹 도서 추천(/recommend) 데이터 저장·운영 (국외 이전 포함)",
+	},
+	{
+		name: "Vercel Inc.",
+		task: "웹 서비스(bookok.kr) 호스팅 및 콘텐츠 전송 (국외 이전 포함)",
 	},
 	{
 		name: "예스이십사(주) (YES24)",
@@ -48,11 +52,21 @@ const OVERSEAS_TRANSFERS = [
 			"응답 생성 후 즉시 폐기 (단, OpenAI 오남용 감시 정책에 따라 최대 30일 보관 후 삭제)",
 	},
 	{
-		recipient: "Google LLC (Gemini)",
-		country: "미국",
-		items: "도서 추천 및 텍스트 분석 요청 데이터(비식별 처리 권장)",
-		method: "AI 기능 요청 시 API(HTTPS)를 통한 실시간 전송",
-		retention: "응답 생성 목적 달성 시 즉시 폐기 (제공자 정책에 따름)",
+		recipient: "Neon, Inc.",
+		country: "미국 등 Neon 클라우드 리전",
+		items:
+			"비로그인 웹 추천 고민 원문, 성별·연령대, 앱 출시 알림 이메일(선택), 피드백·클릭 기록",
+		method: "웹 추천 이용 시 네트워크(HTTPS)를 통한 실시간 전송·저장",
+		retention:
+			"고민 원문·LLM 추천 이유는 90일 후 자동 삭제, 출시 알림 이메일은 안내 발송 완료 후 일괄 파기(익명 집계 항목은 비식별 보관)",
+	},
+	{
+		recipient: "Vercel Inc.",
+		country: "미국 등 Vercel 글로벌 엣지 리전",
+		items: "웹 접속 로그(IP, 브라우저 정보, 요청 경로 등)",
+		method: "웹 페이지 접속 시 네트워크(HTTPS)를 통한 실시간 전송",
+		retention:
+			"서비스 운영 및 보안·장애 분석 목적 달성 시까지 (제공자 로그 보관 정책에 따름)",
 	},
 ];
 
@@ -389,19 +403,29 @@ export default function PrivacyPage() {
 
 					<section>
 						<h2 className="text-xl font-bold text-[#2E5A44] mb-4">
-							6. 자동 수집 장치(로컬 스토리지·익명 세션 ID) 및 거부 방법
+							6. 자동 수집 장치(쿠키·로컬 스토리지·익명 세션 ID·GTM) 및 거부
+							방법
 						</h2>
 						<p className="text-gray-600 leading-relaxed mb-3">
 							회사는 서비스의 안정적 운영과 호출 제한(어뷰징 방지), AI 사서
 							대화의 기기 로컬 보관을 위해 브라우저·앱의 로컬 저장소(Local
-							Storage 등) 및 익명 세션 식별자(<code>X-Session-Id</code>)를
-							사용합니다. 해당 식별자는 개인을 직접 식별하지 않으며 서버에
-							저장되지 않습니다.
+							Storage 등)를 사용합니다. 웹 추천 요청 시 브라우저 로컬 저장소의
+							익명 세션 식별자(<code>bookok_session_id</code>)를{" "}
+							<code>X-Session-Id</code> 헤더로 전송하며, 해당 식별자는 개인을
+							직접 식별하지 않고 서버에 저장되지 않습니다.
 						</p>
 						<ul className="list-disc pl-5 space-y-2 text-gray-600">
 							<li>
-								이용자는 브라우저 설정(쿠키·사이트 데이터 차단/삭제) 또는 기기
-								OS의 앱 저장소 삭제를 통해 저장을 거부·초기화할 수 있습니다.
+								<strong>Google Tag Manager (GTM) 및 쿠키:</strong> 운영 환경에서
+								GTM(<code>NEXT_PUBLIC_GTM_ID</code>)이 활성화된 경우{" "}
+								<code>/admin</code>을 제외한 웹 페이지에서 개인정보 키를 제외한
+								비식별 이용 통계 이벤트를 수집할 수 있습니다.
+							</li>
+							<li>
+								<strong>거부 방법:</strong> 이용자는 브라우저 설정에서
+								쿠키·사이트 데이터 차단/삭제, 광고·추적 차단 설정 또는 기기 OS의
+								앱 저장소 삭제를 통해 저장·수집을 거부하거나 초기화할 수
+								있습니다.
 							</li>
 							<li>
 								저장을 거부할 경우 AI 사서 대화 기록 유지, 일부 추천 설정 유지
@@ -412,20 +436,51 @@ export default function PrivacyPage() {
 
 					<section>
 						<h2 className="text-xl font-bold text-[#2E5A44] mb-4">
-							7. 이용자의 권리와 계정 삭제 방법
+							7. 이용자의 권리와 삭제 요청 방법
 						</h2>
 						<p className="text-gray-600 leading-relaxed mb-3">
 							이용자는 언제든지 자신의 개인정보를 열람·정정·삭제 요청하거나
-							처리정지를 요구할 수 있으며, 앱 내{" "}
+							처리정지를 요구할 수 있으며, 회원은 앱 내{" "}
 							<strong>MY &gt; 계정 삭제(회원 탈퇴)</strong> 또는 아래 개인정보
 							보호책임자 이메일을 통해 계정 및 관련 독서 기록의 삭제를 요청할 수
 							있습니다. 탈퇴 요청 후 7일 이내에는 동일 계정으로 복구할 수
 							있습니다.
 						</p>
-						<p className="text-gray-600 leading-relaxed">
-							이메일로 열람·정정·삭제를 요청하시는 경우 가입한 계정 이메일
-							주소를 함께 기재해 주시면 본인 확인 후 지체 없이 처리합니다.
-						</p>
+						<ul className="list-disc pl-5 space-y-2 text-gray-600 mb-3">
+							<li>
+								<strong>회원 계정 삭제 요청:</strong> 이메일로 요청하시는 경우
+								가입한 계정 이메일 주소를 함께 기재해 주시면 본인 확인 후 지체
+								없이 처리합니다.
+							</li>
+							<li>
+								<strong>
+									비로그인 웹 추천(/recommend) 이용자 — 출시 알림 이메일 삭제:
+								</strong>{" "}
+								입력한 이메일 주소를 기재해{" "}
+								<a
+									href={`mailto:${CONTACT_EMAIL}`}
+									className="font-semibold text-[#2E5A44] underline underline-offset-2"
+								>
+									{CONTACT_EMAIL}
+								</a>
+								로 요청하시면 확인 후 지체 없이 파기합니다.
+							</li>
+							<li>
+								<strong>
+									비로그인 웹 추천(/recommend) 이용자 — 고민 원문·추천 기록 조기
+									삭제:
+								</strong>{" "}
+								추천을 받은 대략적 일시와 고민 문구 일부를 기재해{" "}
+								<a
+									href={`mailto:${CONTACT_EMAIL}`}
+									className="font-semibold text-[#2E5A44] underline underline-offset-2"
+								>
+									{CONTACT_EMAIL}
+								</a>
+								로 요청하시면 확인 후 지체 없이 삭제합니다(별도 요청이 없어도
+								수집일로부터 90일 경과 시 자동 삭제).
+							</li>
+						</ul>
 					</section>
 
 					<section>

@@ -70,8 +70,8 @@ export default function TermsPage() {
 							제3조 (이용계약 체결)
 						</h2>
 						<p className="text-gray-600 leading-relaxed">
-							이용계약은 회원이 본 약관 및 개인정보 처리방침에 동의하고, 구글
-							또는 애플 등 소셜 로그인 계정을 통한 가입 신청에 대하여 회사가
+							이용계약은 회원이 본 약관 및 개인정보 처리방침에 동의하고, 구글,
+							애플, 카카오 등 소셜 로그인 계정을 통한 가입 신청에 대하여 회사가
 							승낙함으로써 체결됩니다.
 						</p>
 					</section>
@@ -91,9 +91,7 @@ export default function TermsPage() {
 							<li>
 								독서 기록 저장, 서재 관리 및 연·월·카테고리별 독서 통계 제공
 							</li>
-							<li>
-								맞춤형 도서 추천 및 AI 사서 기능 제공 (OpenAI, Gemini API 활용)
-							</li>
+							<li>맞춤형 도서 추천 및 AI 사서 기능 제공 (OpenAI API 활용)</li>
 						</ul>
 						<p className="mt-4 text-sm text-gray-500">
 							※ AI 추천 및 분석 결과는 알고리즘에 따라 생성되며, 정보
@@ -167,8 +165,8 @@ export default function TermsPage() {
 								인하여 서비스를 제공할 수 없는 경우에는 책임을 지지 않습니다.
 							</li>
 							<li>
-								회사는 외부 API(YES24, OpenAI, Gemini)의 오류나 일시적 중단으로
-								인한 결과에 대해 책임을 지지 않습니다.
+								회사는 외부 API(YES24, OpenAI)의 오류나 일시적 중단으로 인한
+								결과에 대해 책임을 지지 않습니다.
 							</li>
 							<li>
 								회원은 AI가 생성한 추천·분석 결과를 참고 자료로 활용하며, 이에
