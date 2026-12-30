@@ -8,7 +8,6 @@ export interface AgeGroupOption {
 }
 
 export const AGE_GROUPS: AgeGroupOption[] = [
-	{ value: "child", label: "어린이" },
 	{ value: "teen", label: "청소년" },
 	{ value: "20s", label: "20대" },
 	{ value: "30s", label: "30대" },
@@ -37,6 +36,17 @@ export const EXAMPLE_CONCERNS: string[] = [
 
 export const CONCERN_MIN_LENGTH = 10;
 export const CONCERN_MAX_LENGTH = 500;
+
+/** 고민 제출 전 만 14세 이상 확인 문구. PM·법무 확인 전 초안(bookok-api #36, #97). */
+export const AGE14_COPY = {
+	required: "[필수]",
+	label: "만 14세 이상입니다",
+	privacyNotice:
+		"입력한 고민은 책 추천을 위해 외부 AI(OpenAI)로 전송되고, 90일 동안 보관한 뒤 삭제돼요. 이름, 학교, 연락처는 적지 마세요.",
+	privacyLink: "개인정보 처리방침",
+	under14Notice: "만 14세 미만이라면 보호자와 함께 북콕 키즈를 이용해 주세요.",
+	kidsLink: "북콕 키즈 보기",
+};
 
 export const FEEDBACK_OPTIONS: Array<{ value: FeedbackValue; label: string }> =
 	[
