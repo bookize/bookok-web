@@ -3,7 +3,7 @@ import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-const EFFECTIVE_DATE = "2026년 12월 13일";
+const EFFECTIVE_DATE = "2026년 12월 30일";
 
 export const metadata: Metadata = {
 	title: "서비스 이용약관 | 북콕",
@@ -198,10 +198,10 @@ export default function TermsPage() {
 								<li>
 									이메일:{" "}
 									<a
-										href="mailto:axw0208@gmail.com"
+										href="mailto:dltmdwns00@bookok.kr"
 										className="font-semibold text-[#2E5A44] underline underline-offset-2"
 									>
-										axw0208@gmail.com
+										dltmdwns00@bookok.kr
 									</a>
 								</li>
 							</ul>

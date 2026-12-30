@@ -3,16 +3,17 @@ import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-const EFFECTIVE_DATE = "2026년 12월 13일";
+const EFFECTIVE_DATE = "2026년 12월 30일";
+const CONTACT_EMAIL = "dltmdwns00@bookok.kr";
 
 const CONSIGNEES = [
 	{
 		name: "Google Cloud / Firebase",
-		task: "회원 인증(Firebase Auth), 서버·데이터베이스 운영 (국외 이전 포함)",
+		task: "회원 인증(Firebase Auth), 서버·데이터베이스 운영 및 푸시 알림 발송 (국외 이전 포함)",
 	},
 	{
 		name: "OpenAI, Inc.",
-		task: "AI 사서·독서 성향 분석 및 맞춤형 도서 추천 처리 (국외 이전 포함)",
+		task: "AI 사서·독서 성향/인사이트 분석 및 맞춤형 도서 추천 처리 (국외 이전 포함)",
 	},
 	{
 		name: "Google LLC (Gemini)",
@@ -20,13 +21,93 @@ const CONSIGNEES = [
 	},
 	{
 		name: "예스이십사(주) (YES24)",
-		task: "도서 정보 검색 및 상세 정보 제공 연동",
+		task: "도서 정보 검색, 표지·상세 정보 제공 연동",
 	},
+	{
+		name: "국립중앙도서관 (도서관 정보나루)",
+		task: "주변 공공도서관 소장 현황 및 대출 가능 여부 조회 연동",
+	},
+];
+
+const OVERSEAS_TRANSFERS = [
+	{
+		recipient: "Google Cloud / Firebase (Google LLC)",
+		country: "미국 등 Google 글로벌 리전 (주요 서버: 서울)",
+		items: "이메일, 인증 식별자(UID), 인증 제공자 정보, 푸시 토큰, 서비스 로그",
+		method: "서비스 이용 시 네트워크(HTTPS)를 통한 실시간 전송·저장",
+		retention:
+			"회원 탈퇴 유예기간(7일) 경과 후 파기 시까지 (재시도 기록 완료 후 1일)",
+	},
+	{
+		recipient: "OpenAI, Inc.",
+		country: "미국",
+		items:
+			"추천 고민 문구, AI 사서 질문 및 최근 대화 내역(일시 전송), 독서 기록 요약(권수·평점·분야)",
+		method: "AI 기능 요청 시 API(HTTPS)를 통한 실시간 전송",
+		retention:
+			"응답 생성 후 즉시 폐기 (단, OpenAI 오남용 감시 정책에 따라 최대 30일 보관 후 삭제)",
+	},
+	{
+		recipient: "Google LLC (Gemini)",
+		country: "미국",
+		items: "도서 추천 및 텍스트 분석 요청 데이터(비식별 처리 권장)",
+		method: "AI 기능 요청 시 API(HTTPS)를 통한 실시간 전송",
+		retention: "응답 생성 목적 달성 시 즉시 폐기 (제공자 정책에 따름)",
+	},
+];
+
+const RETENTION_ROWS = [
+	{
+		item: "회원 계정, 독서 기록·목표, 온보딩 조건, 스크랩, 독자 리뷰, 자주 가는 도서관, 연구소 결과, 알림 설정·푸시 토큰, 문의 내역",
+		period:
+			"회원 탈퇴 요청 후 7일 유예기간 경과 시 영구 삭제 (유예 기간 내 철회·복구 가능)",
+		note: "외부 계정 삭제 재시도 기록은 삭제 완료 후 1일 보관",
+	},
+	{
+		item: "AI 사서 대화 메시지",
+		period: "서버 미저장 (기기 로컬 보관)",
+		note: "응답 생성 시 최근 대화만 일시 전송 후 즉시 폐기",
+	},
+	{
+		item: "비로그인 웹 추천(/recommend) 고민 원문 및 LLM 추천 이유",
+		period: "수집일로부터 90일 후 자동 삭제",
+		note: "익명 집계용 순위·피드백·클릭·성별·연령대는 비식별 상태로 보관",
+	},
+	{
+		item: "비로그인 웹 추천 앱 출시 알림 이메일(선택)",
+		period: "앱 출시 안내 발송 완료 후 일괄 파기",
+		note: "출시 안내 외 다른 목적으로 사용하지 않음",
+	},
+	{
+		item: "웹·앱 접속 기록 (통신비밀보호법)",
+		period: "3개월",
+		note: "법령상 보존 의무",
+	},
+	{
+		item: "소비자 불만·분쟁처리 기록 / 표시·광고 기록 (전자상거래법, 해당 시)",
+		period: "3년 / 6개월",
+		note: "법령상 보존 의무",
+	},
+];
+
+const REMEDY_AGENCIES = [
+	{
+		name: "개인정보분쟁조정위원회",
+		tel: "1833-6972",
+		url: "https://www.kopico.go.kr",
+	},
+	{
+		name: "개인정보침해신고센터 (KISA)",
+		tel: "118",
+		url: "https://privacy.kisa.or.kr",
+	},
+	{ name: "대검찰청 사이버수사과", tel: "1301", url: "https://www.spo.go.kr" },
+	{ name: "경찰청 사이버수사국", tel: "182", url: "https://ecrm.police.go.kr" },
 ];
 
 export const metadata: Metadata = {
 	title: "개인정보 처리방침 | 북콕",
-	description: "북콕(일반 앱) 개인정보 처리방침",
+	description: "북콕(일반 앱 및 웹 도서 추천) 개인정보 처리방침",
 };
 
 export default function PrivacyPage() {
@@ -56,20 +137,45 @@ export default function PrivacyPage() {
 							1. 개인정보의 수집 항목 및 방법
 						</h2>
 						<p className="text-gray-600 leading-relaxed mb-3">
-							&apos;북콕&apos;(이하 &apos;회사&apos;)은 소셜 로그인을 통한
-							회원가입 및 독서 기록 서비스 제공을 위해 아래와 같은 개인정보를
-							수집합니다. 본 서비스는 일반(성인) 독서인을 대상으로 하며, 만 14세
-							미만 아동의 개인정보를 의도적으로 수집하지 않습니다.
+							&apos;북콕&apos;(이하 &apos;회사&apos;)은 일반(성인) 앱 및 웹 도서
+							추천 서비스(<code>bookok.kr/recommend</code>) 제공을 위해 아래와
+							같이 필요한 최소한의 개인정보를 수집합니다.
 						</p>
 						<ul className="list-disc pl-5 space-y-2 text-gray-600">
 							<li>
-								<strong>소셜 로그인 (구글, 애플):</strong> 이메일 주소,
-								이름(또는 닉네임), 프로필 이미지, 서비스 식별자(UID)
+								<strong>소셜 로그인 (구글, 애플, 카카오):</strong> Firebase
+								Auth를 통해 이메일 주소, 서비스 식별자(UID), 인증 제공자 정보,
+								제공자별 기본 프로필(이름·프로필 이미지 등)을 처리합니다.{" "}
+								<span className="font-semibold text-gray-800">
+									회사의 서비스 데이터베이스에는 이메일·이름·프로필 이미지를
+									저장하지 않으며,
+								</span>{" "}
+								식별자(Firebase UID), 닉네임, 인증 제공자, 약관 동의 이력만 최소
+								보관합니다.
 							</li>
 							<li>
-								<strong>서비스 이용 과정:</strong> 독서 기록(도서 정보, 읽은
-								날짜, 평점, 서평), 관심 도서, AI 추천·사서 요청 내용, 서비스
-								방문 기록, 기기 및 오류 로그 정보
+								<strong>일반 앱(북콕) 서비스 이용:</strong> 독서 기록(ISBN, 직접
+								입력 도서 제목·저자·카테고리, 읽은 날짜, 평점, 후기), 연간 독서
+								목표, 온보딩·추천 기본 조건(연령대, 관심 분야 최대 3개, 선호
+								분량), 스크랩(찜한 도서), 공개 독자 리뷰(평점, 서평, 작성
+								닉네임), 자주 가는 도서관(최대 3곳), 독서 연구소(주간 챌린지
+								진행 집계, 독서 성향 테스트·미니 진단 응답 및 결과), 알림
+								설정·푸시 토큰(FCM/APNs)·알림 내역, 문의하기 내용, 기기 및 오류
+								로그
+							</li>
+							<li>
+								<strong>비로그인 웹 도서 추천(/recommend):</strong> 고민 원문,
+								성별·연령대, 앱 출시 알림 이메일(선택 입력 시), 추천 피드백 및
+								구매 클릭 기록, 호출 제한용 익명 세션 식별자(
+								<code>X-Session-Id</code>, 서버 미저장)
+							</li>
+							<li>
+								<strong>AI 사서 대화:</strong> 대화 내용은{" "}
+								<span className="font-semibold text-gray-800">
+									서버에 저장하지 않으며 이용자 기기 로컬에 보관
+								</span>
+								됩니다. 다만 답변 생성을 위해 최근 대화 내역이 API 요청으로 일시
+								전송됩니다.
 							</li>
 						</ul>
 					</section>
@@ -82,26 +188,44 @@ export default function PrivacyPage() {
 							회사는 수집한 개인정보를 다음의 목적을 위해 활용합니다.
 						</p>
 						<ul className="list-disc pl-5 space-y-2 text-gray-600">
-							<li>사용자 식별, 인증 및 회원 관리</li>
-							<li>독서 기록 저장, 서재 및 독서 통계 제공</li>
-							<li>AI를 활용한 맞춤형 도서 추천 및 AI 사서 기능 제공</li>
-							<li>YES24 Open API를 통한 도서 정보 검색 및 상세 정보 제공</li>
-							<li>서비스 안정성 확보, 오류 분석 및 신규 기능 개선</li>
+							<li>
+								사용자 식별, 소셜 로그인 인증 및 회원 관리(탈퇴·복구 포함)
+							</li>
+							<li>
+								독서 기록 저장, 내 서재·캘린더, 연간 목표 및 독서 통계 제공
+							</li>
+							<li>
+								온보딩 조건·독서 기록 기반 맞춤형 도서 추천, AI 사서 상담 및 AI
+								독서 인사이트 제공
+							</li>
+							<li>
+								독서 연구소(주간 챌린지, 독서 성향 테스트, 미니 진단) 제공
+							</li>
+							<li>
+								YES24 Open API를 통한 도서 정보 검색·상세 제공 및 정보나루 API를
+								통한 주변 도서관 소장·대출 가능 여부 조회
+							</li>
+							<li>
+								독서 리마인더 푸시 알림 발송, 문의 응대, 웹 추천 이용자 대상 앱
+								출시 안내 이메일 발송(선택 동의 시)
+							</li>
+							<li>
+								부정 이용 방지(호출 제한), 서비스 안정성 확보 및 오류 분석
+							</li>
 						</ul>
 					</section>
 
 					<section>
 						<h2 className="text-xl font-bold text-[#2E5A44] mb-4">
-							3. 개인정보의 제3자 제공 및 처리위탁 (국외 이전 포함)
+							3. 개인정보의 제3자 제공 및 처리위탁
 						</h2>
 						<p className="text-gray-600 leading-relaxed">
 							회사는 법령에 근거가 있거나 이용자의 별도 동의가 있는 경우를
 							제외하고 개인정보를 제3자에게 제공하지 않으며, 원활한 서비스
 							제공을 위해 아래와 같이 외부 전문 업체에 개인정보 처리를 위탁하고
-							있습니다. Google Cloud/Firebase, OpenAI, Google Gemini 처리
-							과정에서 데이터가 해외 서버로 전송·저장될 수 있습니다.
+							있습니다.
 						</p>
-						<div className="mt-4 overflow-hidden border border-gray-100 rounded-xl">
+						<div className="mt-4 overflow-x-auto border border-gray-100 rounded-xl">
 							<table className="min-w-full divide-y divide-gray-100">
 								<thead className="bg-gray-50">
 									<tr>
@@ -131,7 +255,64 @@ export default function PrivacyPage() {
 
 					<section>
 						<h2 className="text-xl font-bold text-[#2E5A44] mb-4">
-							3-1. 외부 쇼핑몰(예스24) 이동 안내
+							3-1. 개인정보의 국외 이전 (개인정보 보호법 제28조의8)
+						</h2>
+						<p className="text-gray-600 leading-relaxed">
+							회사는 인증·호스팅 및 AI 기능 제공을 위해 아래와 같이 개인정보를
+							국외로 이전하고 있습니다. 이용자는 AI 기능 미이용 또는 회원 탈퇴,
+							아래 보호책임자 이메일을 통한 요청으로 국외 이전을 거부할 수
+							있으며, 거부 시 해당 기능(로그인 또는 AI 추천·사서·인사이트)의
+							이용이 제한될 수 있습니다.
+						</p>
+						<div className="mt-4 overflow-x-auto border border-gray-100 rounded-xl">
+							<table className="min-w-full divide-y divide-gray-100 text-sm">
+								<thead className="bg-gray-50">
+									<tr>
+										<th className="px-4 py-3 text-left text-xs font-bold text-gray-500">
+											이전받는 자
+										</th>
+										<th className="px-4 py-3 text-left text-xs font-bold text-gray-500">
+											이전 국가
+										</th>
+										<th className="px-4 py-3 text-left text-xs font-bold text-gray-500">
+											이전 항목
+										</th>
+										<th className="px-4 py-3 text-left text-xs font-bold text-gray-500">
+											일시 및 방법
+										</th>
+										<th className="px-4 py-3 text-left text-xs font-bold text-gray-500">
+											보유 및 이용 기간
+										</th>
+									</tr>
+								</thead>
+								<tbody className="bg-white divide-y divide-gray-100">
+									{OVERSEAS_TRANSFERS.map((row) => (
+										<tr key={row.recipient}>
+											<td className="px-4 py-3 font-medium text-gray-800 align-top">
+												{row.recipient}
+											</td>
+											<td className="px-4 py-3 text-gray-600 align-top">
+												{row.country}
+											</td>
+											<td className="px-4 py-3 text-gray-600 align-top">
+												{row.items}
+											</td>
+											<td className="px-4 py-3 text-gray-600 align-top">
+												{row.method}
+											</td>
+											<td className="px-4 py-3 text-gray-600 align-top">
+												{row.retention}
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2 className="text-xl font-bold text-[#2E5A44] mb-4">
+							3-2. 외부 쇼핑몰(예스24) 이동 및 제휴 링크 안내
 						</h2>
 						<p className="text-gray-600 leading-relaxed">
 							서비스 내 &quot;구매하기&quot; 버튼을 누르면 예스24 웹사이트로
@@ -147,36 +328,109 @@ export default function PrivacyPage() {
 						<h2 className="text-xl font-bold text-[#2E5A44] mb-4">
 							4. 개인정보의 보유 및 파기
 						</h2>
+						<p className="text-gray-600 leading-relaxed mb-4">
+							회사는 원칙적으로 수집 및 이용 목적이 달성되면 지체 없이 파기하며,
+							전자적 파일 형태의 정보는 복구할 수 없는 기술적 방법으로 영구
+							삭제합니다. 항목별 보유 기간은 아래와 같습니다.
+						</p>
+						<div className="overflow-x-auto border border-gray-100 rounded-xl">
+							<table className="min-w-full divide-y divide-gray-100 text-sm">
+								<thead className="bg-gray-50">
+									<tr>
+										<th className="w-[42%] px-4 py-3 text-left text-xs font-bold text-gray-500">
+											구분 / 항목
+										</th>
+										<th className="px-4 py-3 text-left text-xs font-bold text-gray-500">
+											보유·파기 기간
+										</th>
+										<th className="px-4 py-3 text-left text-xs font-bold text-gray-500">
+											비고
+										</th>
+									</tr>
+								</thead>
+								<tbody className="bg-white divide-y divide-gray-100">
+									{RETENTION_ROWS.map((row) => (
+										<tr key={row.item}>
+											<td className="px-4 py-3 font-medium text-gray-800 align-top">
+												{row.item}
+											</td>
+											<td className="px-4 py-3 text-gray-600 align-top">
+												{row.period}
+											</td>
+											<td className="px-4 py-3 text-gray-500 align-top">
+												{row.note}
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</section>
+
+					<section>
+						<h2 className="text-xl font-bold text-[#2E5A44] mb-4">
+							5. 만 14세 미만 아동의 개인정보 처리
+						</h2>
 						<p className="text-gray-600 leading-relaxed">
-							이용자의 개인정보는 원칙적으로 개인정보의 수집 및 이용 목적이
-							달성되면 지체 없이 파기하며, 회원 탈퇴의 경우 탈퇴 요청 후 7일간의
-							유예 기간이 지난 뒤 관련 데이터를 영구 삭제합니다(유예 기간 내
-							요청 철회·복구 가능). 전자적 파일 형태의 정보는 복구할 수 없는
-							기술적 방법을 사용하여 영구 삭제합니다. 단, 관계법령에 의해 보존할
-							필요가 있는 경우 해당 법령에서 정한 기간 동안 보관합니다.
+							본 서비스(일반 앱 및 <code>/recommend</code>)는 만 14세 이상
+							이용자를 대상으로 하며, 만 14세 미만 아동의 개인정보를 의도적으로
+							수집하지 않습니다. 비로그인 웹 추천에서는 고민 전송 전 만 14세
+							이상 확인 절차를 거치며, 만 14세 미만 아동은 법정대리인(보호자)과
+							함께{" "}
+							<Link
+								href="/kids/"
+								className="font-semibold text-[#2E5A44] underline underline-offset-2"
+							>
+								북콕 키즈
+							</Link>
+							를 이용해 주시기 바랍니다.
 						</p>
 					</section>
 
 					<section>
 						<h2 className="text-xl font-bold text-[#2E5A44] mb-4">
-							5. 이용자의 권리와 계정 삭제 방법
+							6. 자동 수집 장치(로컬 스토리지·익명 세션 ID) 및 거부 방법
+						</h2>
+						<p className="text-gray-600 leading-relaxed mb-3">
+							회사는 서비스의 안정적 운영과 호출 제한(어뷰징 방지), AI 사서
+							대화의 기기 로컬 보관을 위해 브라우저·앱의 로컬 저장소(Local
+							Storage 등) 및 익명 세션 식별자(<code>X-Session-Id</code>)를
+							사용합니다. 해당 식별자는 개인을 직접 식별하지 않으며 서버에
+							저장되지 않습니다.
+						</p>
+						<ul className="list-disc pl-5 space-y-2 text-gray-600">
+							<li>
+								이용자는 브라우저 설정(쿠키·사이트 데이터 차단/삭제) 또는 기기
+								OS의 앱 저장소 삭제를 통해 저장을 거부·초기화할 수 있습니다.
+							</li>
+							<li>
+								저장을 거부할 경우 AI 사서 대화 기록 유지, 일부 추천 설정 유지
+								등이 제한될 수 있습니다.
+							</li>
+						</ul>
+					</section>
+
+					<section>
+						<h2 className="text-xl font-bold text-[#2E5A44] mb-4">
+							7. 이용자의 권리와 계정 삭제 방법
 						</h2>
 						<p className="text-gray-600 leading-relaxed mb-3">
 							이용자는 언제든지 자신의 개인정보를 열람·정정·삭제 요청하거나
 							처리정지를 요구할 수 있으며, 앱 내{" "}
 							<strong>MY &gt; 계정 삭제(회원 탈퇴)</strong> 또는 아래 개인정보
 							보호책임자 이메일을 통해 계정 및 관련 독서 기록의 삭제를 요청할 수
+							있습니다. 탈퇴 요청 후 7일 이내에는 동일 계정으로 복구할 수
 							있습니다.
 						</p>
 						<p className="text-gray-600 leading-relaxed">
-							이메일로 삭제를 요청하시는 경우 가입한 계정 이메일 주소를 함께
-							기재해 주시면 본인 확인 후 지체 없이 처리합니다.
+							이메일로 열람·정정·삭제를 요청하시는 경우 가입한 계정 이메일
+							주소를 함께 기재해 주시면 본인 확인 후 지체 없이 처리합니다.
 						</p>
 					</section>
 
 					<section>
 						<h2 className="text-xl font-bold text-[#2E5A44] mb-4">
-							6. 개인정보 보호책임자 및 문의처
+							8. 개인정보 보호책임자 및 권익침해 구제 방법
 						</h2>
 						<div className="rounded-xl bg-[#F9FAFB] p-5 text-sm leading-relaxed text-gray-700">
 							<p>
@@ -190,14 +444,34 @@ export default function PrivacyPage() {
 								<li>
 									이메일:{" "}
 									<a
-										href="mailto:axw0208@gmail.com"
+										href={`mailto:${CONTACT_EMAIL}`}
 										className="font-semibold text-[#2E5A44] underline underline-offset-2"
 									>
-										axw0208@gmail.com
+										{CONTACT_EMAIL}
 									</a>
 								</li>
 							</ul>
 						</div>
+						<p className="mt-4 text-sm text-gray-600 leading-relaxed">
+							개인정보 침해에 대한 신고나 상담이 필요하신 경우에는 아래 기관에
+							문의하실 수 있습니다.
+						</p>
+						<ul className="mt-2 list-disc pl-5 space-y-1 text-sm text-gray-600">
+							{REMEDY_AGENCIES.map((agency) => (
+								<li key={agency.name}>
+									{agency.name}: 국번없이 {agency.tel} (
+									<a
+										href={agency.url}
+										target="_blank"
+										rel="noopener noreferrer"
+										className="underline underline-offset-2 hover:text-[#2E5A44]"
+									>
+										{agency.url}
+									</a>
+									)
+								</li>
+							))}
+						</ul>
 					</section>
 
 					<section className="border-t border-gray-100 pt-6 text-xs leading-relaxed text-gray-500">

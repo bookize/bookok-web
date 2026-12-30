@@ -39,10 +39,10 @@ export default function BookokLegalFooter() {
 				<p className="text-gray-400">
 					상호명: 북콕 · 대표자: 이승준 · 문의:{" "}
 					<a
-						href="mailto:axw0208@gmail.com"
+						href="mailto:dltmdwns00@bookok.kr"
 						className="hover:text-[#2E5A44] underline underline-offset-2"
 					>
-						axw0208@gmail.com
+						dltmdwns00@bookok.kr
 					</a>
 				</p>
 			</div>
