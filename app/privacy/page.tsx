@@ -79,8 +79,8 @@ const RETENTION_ROWS = [
 	},
 	{
 		item: "AI 사서 대화 메시지",
-		period: "서버 미저장 (기기 로컬 보관)",
-		note: "응답 생성 시 최근 대화만 일시 전송 후 즉시 폐기",
+		period: "서버·기기 미저장 (화면 이탈·새 채팅 시 앱 내 기록 삭제)",
+		note: "응답 생성 시 최근 대화만 OpenAI에 일시 전송. OpenAI는 최대 30일 보관 가능 (제3자 제공·국외 이전 항목 참조)",
 	},
 	{
 		item: "비로그인 웹 추천(/recommend) 고민 원문 및 LLM 추천 이유",
@@ -186,10 +186,12 @@ export default function PrivacyPage() {
 							<li>
 								<strong>AI 사서 대화:</strong> 대화 내용은{" "}
 								<span className="font-semibold text-gray-800">
-									서버에 저장하지 않으며 이용자 기기 로컬에 보관
+									서버 및 기기에 저장하지 않으며
 								</span>
-								됩니다. 다만 답변 생성을 위해 최근 대화 내역이 API 요청으로 일시
-								전송됩니다.
+								, 채팅 화면을 나가거나 새 채팅을 시작하면 앱 내 대화 기록이
+								삭제됩니다. 다만 답변 생성을 위해 최근 대화 내역이 API 요청으로
+								일시 전송되며, OpenAI는 오남용 감시 정책에 따라 이 내용을 최대
+								30일 보관할 수 있습니다.
 							</li>
 						</ul>
 					</section>
@@ -407,12 +409,12 @@ export default function PrivacyPage() {
 							방법
 						</h2>
 						<p className="text-gray-600 leading-relaxed mb-3">
-							회사는 서비스의 안정적 운영과 호출 제한(어뷰징 방지), AI 사서
-							대화의 기기 로컬 보관을 위해 브라우저·앱의 로컬 저장소(Local
-							Storage 등)를 사용합니다. 웹 추천 요청 시 브라우저 로컬 저장소의
-							익명 세션 식별자(<code>bookok_session_id</code>)를{" "}
-							<code>X-Session-Id</code> 헤더로 전송하며, 해당 식별자는 개인을
-							직접 식별하지 않고 서버에 저장되지 않습니다.
+							회사는 서비스의 안정적 운영과 호출 제한(어뷰징 방지)을 위해
+							브라우저·앱의 로컬 저장소(Local Storage 등)를 사용합니다. 웹 추천
+							요청 시 브라우저 로컬 저장소의 익명 세션 식별자(
+							<code>bookok_session_id</code>)를 <code>X-Session-Id</code> 헤더로
+							전송하며, 해당 식별자는 개인을 직접 식별하지 않고 서버에 저장되지
+							않습니다.
 						</p>
 						<ul className="list-disc pl-5 space-y-2 text-gray-600">
 							<li>
@@ -428,8 +430,7 @@ export default function PrivacyPage() {
 								있습니다.
 							</li>
 							<li>
-								저장을 거부할 경우 AI 사서 대화 기록 유지, 일부 추천 설정 유지
-								등이 제한될 수 있습니다.
+								저장을 거부할 경우 일부 추천 설정 유지 등이 제한될 수 있습니다.
 							</li>
 						</ul>
 					</section>
