@@ -3,7 +3,7 @@
 import { trackEvent } from "@shared/lib/analytics";
 import { ArrowRight, Compass, RotateCcw, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type PersonaKey = "healing" | "practical" | "intellectual" | "immersion";
 
@@ -184,6 +184,18 @@ function resolvePersona(picks: readonly PersonaKey[]): PersonaKey {
 export default function QuickReadingTasteWidget() {
 	const [stepIdx, setStepIdx] = useState(0);
 	const [picks, setPicks] = useState<PersonaKey[]>([]);
+	const questionHeadingRef = useRef<HTMLHeadingElement>(null);
+	const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+	const hasInteractedRef = useRef(false);
+
+	useEffect(() => {
+		if (!hasInteractedRef.current) return;
+		if (stepIdx >= TASTE_QUESTIONS.length) {
+			resultHeadingRef.current?.focus();
+		} else {
+			questionHeadingRef.current?.focus();
+		}
+	}, [stepIdx]);
 
 	const isCompleted = stepIdx >= TASTE_QUESTIONS.length;
 	const currentQ =
@@ -200,11 +212,13 @@ export default function QuickReadingTasteWidget() {
 				persona: resultKey,
 			});
 		}
+		hasInteractedRef.current = true;
 		setPicks(nextPicks);
 		setStepIdx((prev) => prev + 1);
 	};
 
 	const handleReset = () => {
+		hasInteractedRef.current = true;
 		setStepIdx(0);
 		setPicks([]);
 	};
@@ -256,7 +270,11 @@ export default function QuickReadingTasteWidget() {
 								/>
 							</div>
 
-							<h3 className="text-lg sm:text-2xl font-black text-gray-900 leading-snug break-keep">
+							<h3
+								ref={questionHeadingRef}
+								tabIndex={-1}
+								className="text-lg sm:text-2xl font-black text-gray-900 leading-snug break-keep focus:outline-none focus-visible:ring-2 focus-visible:ring-[#01C54F]/50 rounded-md"
+							>
 								{currentQ.prompt}
 							</h3>
 
@@ -287,7 +305,11 @@ export default function QuickReadingTasteWidget() {
 								</div>
 
 								<div className="space-y-3 max-w-xl mx-auto">
-									<h3 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
+									<h3
+										ref={resultHeadingRef}
+										tabIndex={-1}
+										className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-[#01C54F]/50 rounded-md"
+									>
 										{result.title}
 									</h3>
 									<p className="text-sm sm:text-base text-gray-600 font-medium leading-relaxed break-keep">

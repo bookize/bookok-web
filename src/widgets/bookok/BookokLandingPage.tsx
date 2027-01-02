@@ -103,7 +103,20 @@ export default function BookokLandingPage() {
 		}
 	};
 
-	const hasStoreLinks = Boolean(BOOKOK_PLAY_STORE_URL || BOOKOK_APP_STORE_URL);
+	const hasPlayStore = Boolean(BOOKOK_PLAY_STORE_URL);
+	const hasAppStore = Boolean(BOOKOK_APP_STORE_URL);
+	const hasStoreLinks = hasPlayStore || hasAppStore;
+	const hasAllStores = hasPlayStore && hasAppStore;
+	const storeBadgeLabel = hasAllStores
+		? "출시 중"
+		: hasPlayStore
+			? "Android 출시 · iOS 준비 중"
+			: hasAppStore
+				? "iOS 출시 · Android 준비 중"
+				: "출시 준비 중";
+	const storeBadgeClass = hasStoreLinks
+		? "bg-[#01C54F]/10 text-[#2E5A44]"
+		: "bg-amber-500/10 text-amber-600";
 
 	return (
 		<div className="min-h-screen bg-[#FDFDFD] text-[#1A1A1A] font-sans antialiased overflow-x-hidden">
@@ -625,8 +638,13 @@ export default function BookokLandingPage() {
 						<div className="pt-1">
 							<p className="text-[11px] sm:text-xs text-gray-500 font-bold bg-gray-50 py-2.5 px-4 rounded-xl inline-block border border-gray-100">
 								🔒 <span className="text-[#2E5A44]">안심 대화:</span> 앱 내 AI
-								사서 대화 내용은 서버에 별도로 저장되지 않고 기기에만 안전하게
-								보관됩니다.
+								사서 대화 내용은 북콕 서버 및 기기에 저장되지 않으며, 화면을
+								나가거나 새 채팅을 시작하면 앱 내 기록이 삭제됩니다. 답변 생성을
+								위해 최근 대화 내역은 OpenAI로 전송되며, OpenAI는 오남용 감시를
+								위해 최대 30일 보관할 수 있습니다.{" "}
+								<Link href="/privacy/" className="underline">
+									개인정보처리방침
+								</Link>
 							</p>
 						</div>
 					</div>
@@ -881,14 +899,20 @@ export default function BookokLandingPage() {
 									<div>
 										<h5 className="text-sm sm:text-base font-black text-gray-900 flex flex-wrap items-center gap-2">
 											북콕 성인 모바일 앱 (iOS · Android)
-											<span className="text-[10px] bg-amber-500/10 text-amber-600 px-2.5 py-0.5 rounded-full font-bold">
-												출시 준비 중
+											<span
+												className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold ${storeBadgeClass}`}
+											>
+												{storeBadgeLabel}
 											</span>
 										</h5>
 										<p className="text-gray-400 text-[11px] sm:text-xs font-medium leading-relaxed mt-1 break-keep">
-											독서 기록장, 월별 독서 리포트, 독서 캘린더, 24시간 AI
-											사서, 독서 성향 테스트까지 모바일 앱으로 곧 만나보실 수
-											있습니다.
+											{hasAllStores
+												? "독서 기록장, 월별 독서 리포트, 독서 캘린더, 24시간 AI 사서, 독서 성향 테스트까지 모바일 앱에서 바로 이용할 수 있습니다."
+												: hasPlayStore
+													? "독서 기록장, 월별 독서 리포트, 독서 캘린더, 24시간 AI 사서, 독서 성향 테스트를 Google Play에서 바로 이용할 수 있으며, iOS 앱은 출시 준비 중입니다."
+													: hasAppStore
+														? "독서 기록장, 월별 독서 리포트, 독서 캘린더, 24시간 AI 사서, 독서 성향 테스트를 App Store에서 바로 이용할 수 있으며, Android 앱은 출시 준비 중입니다."
+														: "독서 기록장, 월별 독서 리포트, 독서 캘린더, 24시간 AI 사서, 독서 성향 테스트까지 모바일 앱으로 곧 만나보실 수 있습니다."}
 										</p>
 									</div>
 								</div>
@@ -976,15 +1000,29 @@ export default function BookokLandingPage() {
 						MOBILE APP
 					</span>
 					<h2 className="text-3xl sm:text-4xl font-black text-[#101828] tracking-tight mb-4 break-keep">
-						북콕은 곧 <span className="text-[#01C54F]">모바일 앱</span>으로도
-						만나보실 수 있어요
+						{hasStoreLinks ? (
+							<>
+								지금 <span className="text-[#01C54F]">북콕 모바일 앱</span>을
+								만나보세요
+							</>
+						) : (
+							<>
+								북콕은 곧 <span className="text-[#01C54F]">모바일 앱</span>
+								으로도 만나보실 수 있어요
+							</>
+						)}
 					</h2>
 					<p className="text-gray-500 font-medium leading-relaxed mb-10 break-keep">
 						책을 읽는 순간 바로 기록하고, 월별 독서 리포트와 AI 사서를 주머니
 						속에서 이용하세요.
 						<br className="hidden sm:block" />
-						iOS · Android 정식 출시를 준비하고 있으며, 지금 웹에서 AI 추천을
-						먼저 써보실 수 있습니다.
+						{hasAllStores
+							? "iOS · Android 스토어에서 북콕 앱을 설치해 바로 시작할 수 있습니다."
+							: hasPlayStore
+								? "Android(Google Play)에서 먼저 이용할 수 있으며, iOS 앱은 출시를 준비하고 있습니다."
+								: hasAppStore
+									? "iOS(App Store)에서 먼저 이용할 수 있으며, Android 앱은 출시를 준비하고 있습니다."
+									: "iOS · Android 정식 출시를 준비하고 있으며, 지금 웹에서 AI 추천을 먼저 써보실 수 있습니다."}
 					</p>
 
 					{hasStoreLinks ? (
@@ -1024,6 +1062,26 @@ export default function BookokLandingPage() {
 									<span className="text-xs font-medium text-gray-300">iOS</span>
 									<span>App Store에서 받기</span>
 								</a>
+							)}
+							{hasPlayStore && !hasAppStore && (
+								<span className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-4 rounded-2xl bg-[#101828]/80 text-white/90 font-bold text-sm">
+									<Smartphone
+										size={16}
+										className="text-[#01C54F]"
+										aria-hidden="true"
+									/>
+									<span>iOS 앱 출시 준비 중</span>
+								</span>
+							)}
+							{hasAppStore && !hasPlayStore && (
+								<span className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-4 rounded-2xl bg-[#101828]/80 text-white/90 font-bold text-sm">
+									<Smartphone
+										size={16}
+										className="text-[#01C54F]"
+										aria-hidden="true"
+									/>
+									<span>Android 앱 출시 준비 중</span>
+								</span>
 							)}
 						</div>
 					) : (
