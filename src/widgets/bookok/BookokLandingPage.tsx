@@ -600,8 +600,8 @@ export default function BookokLandingPage() {
 						<p className="text-base text-gray-500 font-medium leading-relaxed max-w-xl mx-auto lg:mx-0 break-keep">
 							&quot;번아웃이 와서 아무 생각 없이 위로받고 싶어요&quot;,
 							&quot;이직을 앞두고 일하는 기준을 다시 세우고 싶어요&quot; 지금의
-							상황을 말하면 목차까지 살핀 실존 책 3권과 추천 이유를 바로 제안해
-							드립니다.
+							상황을 말하면 목차까지 살핀 실존 책을 최대 3권까지, 추천 이유와
+							함께 제안해 드립니다.
 						</p>
 						<div className="space-y-4 max-w-md mx-auto lg:mx-0">
 							<div className="flex items-start gap-3 text-left">
@@ -621,7 +621,7 @@ export default function BookokLandingPage() {
 									aria-hidden="true"
 								/>
 								<p className="text-sm font-bold text-gray-700">
-									추천 도서별 목차 기반 추천 이유 및 핵심 포인트 안내
+									책 소개와 목차를 바탕으로 한 책별 추천 이유 안내
 								</p>
 							</div>
 							<div className="flex items-start gap-3 text-left">
@@ -631,7 +631,7 @@ export default function BookokLandingPage() {
 									aria-hidden="true"
 								/>
 								<p className="text-sm font-bold text-gray-700">
-									추천 카드에서 바로 주변 도서관 소장 확인 및 서점 연결
+									추천 카드에서 책 상세 정보 확인 및 서점 연결
 								</p>
 							</div>
 						</div>
